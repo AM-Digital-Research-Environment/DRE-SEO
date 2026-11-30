@@ -9,6 +9,8 @@ GitHub release and shipped no installable asset.
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-11-30
+
 ### Fixed
 
 - **Saving an older static-page SEO form no longer erases a page's overrides.** A page
@@ -880,7 +882,8 @@ falls back to the 0.12 behaviour without it, and works with its 0.2.0 helper.
 Injection uses Omeka's head placeholder helpers via `view.show` / `view.layout` listeners —
 no theme edits, no third-party Composer dependencies, no database tables.
 
-[Unreleased]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.1.1...HEAD
+[Unreleased]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.1.2...HEAD
+[1.1.2]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v0.18.0...v1.0.0
