@@ -33,7 +33,7 @@ step, the IndexNow cron — are in [OPERATIONS.md](OPERATIONS.md).
 | **FAIR Signposting** | `cite-as`, `describedby`, `type`, `author`, `license`, `item` and `collection` links on item, item-set and media pages, as `<link>` elements and as an HTTP `Link` header, for FAIR assessors such as F-UJI. |
 | **Citation metadata (Zotero)** | Highwire Press `citation_*` tags for scholarly papers (articles, chapters, books, theses, reports … with an author) and Dublin Core `DC.*` for every record, so the **Zotero Connector**, Google Scholar, Mendeley and other reference managers capture each record as a properly-typed reference, and Scholar indexes only papers. |
 | **og:image** | The first image attached to an item; falls back to a site-wide default share image. Its size is declared when it is a local file. |
-| **XML sitemap** | `/sitemap.xml` index → `/sitemap-pages.xml`, `/sitemap-item-sets.xml`, `/sitemap-items-{n}.xml` (chunked at 50k). Public resources only, each with its real `<lastmod>`; the index dates each child by its latest change; pages set to noindex are left out. No `<changefreq>`/`<priority>` by default — Google and Bing ignore them. Cached, and cleared whenever content changes. |
+| **XML sitemap** | `/sitemap.xml` index → `/sitemap-pages.xml`, `/sitemap-item-sets.xml`, `/sitemap-items-{n}.xml` (chunked at 50k). Public resources only, each with its real `<lastmod>`; the index dates each child by its latest change; pages set to noindex are left out. No `<changefreq>`/`<priority>` by default — Google and Bing ignore them. Cached: a content save has it rebuilt once the site has gone five minutes without another, and the dashboard's Regenerate clears it at once. |
 | **robots.txt** | `/robots.txt` disallowing `/admin`, the query variants of DRE Search's results page and of Omeka's browse pages (clean `?page=` pagination stays allowed), and pointing crawlers at the sitemap. A staging switch can `Disallow: /` the whole site (and then serves no sitemap). |
 | **Google Search Console** | Paste the verification snippet in the module config; the `<meta name="google-site-verification">` tag is injected site-wide. |
 | **Project pages** | A research project's item-set page redirects (301) to the project item, its one public page; the sitemap lists the project item only. |
@@ -444,7 +444,8 @@ records the time of the change, and a document built before it is rebuilt once t
 gone five minutes without another (`XmlCache::QUIET_PERIOD`). A MongoDB2OmekaS sync re-saves
 thousands of records, and clearing on each save would have crawlers rebuild the sitemap
 after every one; settled, the sync is rebuilt once, after it ends (or when the lifetime
-runs out, if it runs longer). The dashboard's Regenerate and saving the static-page
+runs out, if it runs longer). A document counts as built when its build began reading, so a
+save that lands while it is being generated is caught too. The dashboard's Regenerate and saving the static-page
 overrides still clear it at once: a clear writes a new generation stamp, and a sitemap that
 was being rebuilt across it is not cached. One request at
 a time rebuilds an expired document; the others wait for it. Each document is sent with
@@ -512,8 +513,8 @@ Nothing is queued or sent while the key is not 8–128 hexadecimal characters.
 > thousands of items.** When a run finds more than 200 URLs waiting for their first
 > submission — more than one run sends, five minutes after the last — it takes them for a
 > bulk change: it removes them from the queue **without pinging**, and logs how many it
-> skipped. Those URLs are discovered through the sitemap instead, whose cache the same saves
-> cleared, and IndexNow is kept for genuine incremental edits, as it is meant to be. A URL
+> skipped. Those URLs are discovered through the sitemap instead, which is rebuilt once the
+> sync has settled, and IndexNow is kept for genuine incremental edits, as it is meant to be. A URL
 > being retried, or re-queued with `--retry-failed`, was submitted before and is sent
 > whatever the count. A sync slow enough to stay under 200 URLs between two runs is sent
 > like editing; if that is not wanted, leave IndexNow **off** and rely on the sitemap +

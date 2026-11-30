@@ -30,7 +30,7 @@ final class PingQueue
      * public records than one drain sends in that time; a MongoDB2OmekaS
      * sync re-saves thousands through the API, most of them unchanged.
      * IndexNow is for URLs whose content changed, and every record a sync
-     * touches is in the sitemap, whose cache that same save cleared. The
+     * touches is in the sitemap, rebuilt once the sync has settled. The
      * figure is one drain's batch, which is also the flood cap at which 0.15
      * and earlier skipped a ping.
      */

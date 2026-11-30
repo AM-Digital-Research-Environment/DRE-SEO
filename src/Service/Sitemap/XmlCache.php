@@ -26,7 +26,10 @@ use Laminas\Log\LoggerInterface;
  *   sync re-saves thousands of records, one API request each; clearing on
  *   every save would have the next crawl rebuild the sitemap after each of
  *   them. Settled, the sync is rebuilt once, after it ends — or by the TTL,
- *   if it runs longer than that.
+ *   if it runs longer than that. A document is as fresh as the moment its
+ *   build began reading, kept in a `.fresh` sidecar: a save that lands while
+ *   the rows are being read, in a document published a second later, is not
+ *   in it, so its file's mtime would hide that change until the TTL.
  * - Build lock. One request at a time rebuilds a document; the others wait
  *   (at most five seconds, then the request fails and the controller answers
  *   503) and then read what it stored, so an expired sitemap under crawler
@@ -95,9 +98,15 @@ final class XmlCache
             if ($generation !== $this->generation() || @file_get_contents($file . '.generation') !== $generation) {
                 $cached = false;
             }
-            if ($cached !== false && $cached !== '' && time() - $mtime < $ttl && !$this->settledChangeSince($mtime)) {
+            if (
+                $cached !== false && $cached !== '' && time() - $mtime < $ttl
+                && !$this->settledChangeSince($this->freshAt($file, $mtime))
+            ) {
                 return new SitemapDocument($cached, $mtime);
             }
+            // Before the build reads anything: a change from here on may be
+            // missing from what it publishes.
+            $startedAt = time();
             try {
                 $xml = $build();
             } catch (\Throwable $error) {
@@ -113,7 +122,7 @@ final class XmlCache
                 }
                 throw $error;
             }
-            $this->publish($file, $xml, $generation);
+            $this->publish($file, $xml, $generation, $startedAt);
             return new SitemapDocument($xml, time());
         } finally {
             flock($lock, LOCK_UN);
@@ -177,6 +186,7 @@ final class XmlCache
                         ]);
                     }
                     @unlink($file . '.generation');
+                    @unlink($file . '.fresh');
                 }
             }
             $this->cleared = true;
@@ -211,11 +221,11 @@ final class XmlCache
     }
 
     /**
-     * Store a document built under $generation — unless a clear made another
-     * generation current while it was being built, in which case it is
-     * already out of date and nothing is stored.
+     * Store a document built under $generation from data read at $startedAt
+     * — unless a clear made another generation current while it was being
+     * built, in which case it is already out of date and nothing is stored.
      */
-    private function publish(string $file, string $xml, string $generation): void
+    private function publish(string $file, string $xml, string $generation, int $startedAt): void
     {
         $guard = $this->lockGeneration();
         if ($guard === null) {
@@ -233,6 +243,7 @@ final class XmlCache
             try {
                 if (@file_put_contents($temporary, $xml) === strlen($xml) && @rename($temporary, $file)) {
                     @file_put_contents($file . '.generation', $generation);
+                    @file_put_contents($file . '.fresh', (string) $startedAt);
                     $this->cleared = false;
                 } else {
                     $this->logger->warn('DRESeo: failed to write a sitemap cache file.', ['file' => $file]);
@@ -278,6 +289,17 @@ final class XmlCache
     {
         $changed = (int) @file_get_contents($this->directory . '/changed');
         return $changed > 0 && $changed >= $builtAt && time() - $changed >= self::QUIET_PERIOD;
+    }
+
+    /**
+     * When the data in a cached document was read: its build's start, or the
+     * file's mtime when that is earlier (a document cached before the sidecar
+     * existed, or one whose sidecar could not be written).
+     */
+    private function freshAt(string $file, int $mtime): int
+    {
+        $startedAt = (int) @file_get_contents($file . '.fresh');
+        return $startedAt > 0 ? min($startedAt, $mtime) : $mtime;
     }
 
     private function generation(): string

@@ -123,8 +123,9 @@ unchanged. When a run finds more than 200 URLs waiting for their first submissio
 than it can send, `PingQueue::BULK_THRESHOLD`), it takes them for such a sync: it removes
 them from the queue without contacting IndexNow and logs one line in the job log,
 `skipped IndexNow for a bulk change of N URL(s), most likely a sync; the sitemap covers
-their discovery`. The sitemap lists every one of them, and the same saves cleared its
-cache. URLs being retried after a transient failure, and those re-queued with
+their discovery`. The sitemap lists every one of them: the same saves recorded a change,
+and its cached copy is rebuilt once the site has gone five minutes without another. (Only
+the dashboard's Regenerate and saving the static-page overrides clear the cache at once.) URLs being retried after a transient failure, and those re-queued with
 `--retry-failed`, were submitted before and go out 200 per run however many there are.
 
 The guard weighs what accumulated since the previous run, so it depends on the schedule:

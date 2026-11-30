@@ -99,6 +99,32 @@ final class XmlCacheTest extends TestCase
         $this->assertSame('after', $cache->remember('k', 3600, static fn (): string => 'again')->xml, 'once');
     }
 
+    /**
+     * A save that lands after the build has read its rows, in a document
+     * published a second later: the file is newer than the change, the
+     * document still lacks it.
+     */
+    public function testASaveDuringTheBuildIsRebuiltOnceTheSiteSettles(): void
+    {
+        $cache = $this->cache();
+        $cache->remember('k', 3600, function () use ($cache): string {
+            $cache->markChanged();
+            return 'without the save';
+        });
+
+        // Move the whole sequence back past the quiet period: the build read
+        // at $read, the save landed then too, the file was published after.
+        $read = time() - XmlCache::QUIET_PERIOD - 100;
+        file_put_contents($this->dir . '/changed', (string) $read);
+        file_put_contents($this->dir . '/k.xml.fresh', (string) $read);
+        touch($this->dir . '/k.xml', $read + 1);
+
+        $this->assertSame('with the save', $cache->remember('k', 3600, static fn (): string => 'with the save')->xml);
+        $refreshed = $this->cache()->remember('k', 3600, static fn (): string => 'again');
+        $this->assertSame('with the save', $refreshed->xml, 'the rebuild is reused');
+        $this->assertEqualsWithDelta(time(), $refreshed->lastModified, 2, 'dated by its publication');
+    }
+
     public function testAChangeOlderThanTheDocumentIsAlreadyInIt(): void
     {
         $cache = $this->cache();

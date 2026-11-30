@@ -11,6 +11,11 @@ GitHub release and shipped no installable asset.
 
 ### Fixed
 
+- **A save that lands while the sitemap is being generated is no longer lost until the cache
+  expires.** A cached document is dated by when its build began reading, not when its file
+  was written, so the change has it rebuilt once the site settles. Its `Last-Modified` is
+  still the time it was published.
+  ([#14](https://github.com/AM-Digital-Research-Environment/DRE-SEO/issues/14))
 - **Citation downloads revalidate by their `ETag` alone.** They no longer send the item's
   `Last-Modified` or answer `If-Modified-Since`: a citation includes linked records, and
   correcting a linked author's name changes the download without changing the item's
