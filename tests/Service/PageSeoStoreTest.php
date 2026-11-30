@@ -76,4 +76,36 @@ final class PageSeoStoreTest extends TestCase
         $this->assertTrue($store->isNoindex(1, 5));
         $this->assertFalse($store->isNoindex(2, 5), 'another site');
     }
+
+    public function testAFormOpenedBeforeAPageWasListedKeepsThatPagesOverrides(): void
+    {
+        $store = new PageSeoStore(new SiteSettings());
+        $store->setSite(1);
+        $store->replacePages([5 => ['robots' => 'noindex, follow', 'title' => 'Kept'], 6 => ['title' => 'Old']], [5, 6]);
+
+        // Page 5 became visible after the form was opened: the editor may
+        // manage it now, but the form they submit has no row for it.
+        $store->replacePages([6 => ['title' => 'New']], [5, 6]);
+        $this->assertSame(['title' => 'Kept', 'robots' => 'noindex, follow'], $store->get(5));
+        $this->assertTrue($store->isNoindex(1, 5));
+        $this->assertSame(['title' => 'New'], $store->get(6));
+
+        // A row submitted with every field blank still clears that page.
+        $store->replacePages([5 => ['title' => '', 'description' => '', 'image' => '', 'robots' => '', 'jsonld' => '']], [5, 6]);
+        $this->assertSame([], $store->get(5));
+        $this->assertSame(['title' => 'New'], $store->get(6));
+    }
+
+    public function testARowForAPageTheEditorMayNotManageIsIgnored(): void
+    {
+        $store = new PageSeoStore(new SiteSettings());
+        $store->setSite(1);
+        $store->replacePages([5 => ['title' => 'Theirs']], [5]);
+
+        $store->replacePages([5 => ['title' => 'Forged'], 6 => ['title' => 'Mine']], [6]);
+        $store->replacePages([5 => ['title' => '']], [6]);
+
+        $this->assertSame(['title' => 'Theirs'], $store->get(5));
+        $this->assertSame(['title' => 'Mine'], $store->get(6));
+    }
 }

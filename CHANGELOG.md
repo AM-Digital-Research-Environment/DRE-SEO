@@ -11,6 +11,11 @@ GitHub release and shipped no installable asset.
 
 ### Fixed
 
+- **Saving an older static-page SEO form no longer erases a page's overrides.** A page
+  created or made visible after the form was opened has no row in it; its title,
+  description and indexing directive are now kept instead of being read as cleared. A row
+  submitted blank still clears its page, and a row for a page the editor may not manage is
+  ignored. ([#13](https://github.com/AM-Digital-Research-Environment/DRE-SEO/issues/13))
 - **A save that lands while the sitemap is being generated is no longer lost until the cache
   expires.** A cached document is dated by when its build began reading, not when its file
   was written, so the change has it rebuilt once the site settles. Its `Last-Modified` is

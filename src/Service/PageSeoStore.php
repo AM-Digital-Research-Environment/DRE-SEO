@@ -73,23 +73,26 @@ class PageSeoStore
     }
 
     /**
-     * Save the table's rows for $pageIds, the pages it listed: a row left
-     * empty removes that page's overrides. A page the table did not list (one
-     * the editor cannot see) keeps its overrides; replacing the whole map
-     * would erase them unseen.
+     * Save the posted rows for the pages in $pageIds, those the editor may
+     * manage now: a row submitted empty removes that page's overrides. A page
+     * with no posted row keeps its overrides, whether the table did not list
+     * it (one the editor cannot see) or the form predates it (a page created
+     * or made visible after the form was opened); replacing the whole map, or
+     * reading a missing row as an empty one, would erase them unseen. A row
+     * for a page outside $pageIds is ignored.
      *
-     * @param array<int|string,mixed> $map    the posted rows, by page id
-     * @param int[]                   $pageIds the pages the table listed
+     * @param array<int|string,mixed> $map     the posted rows, by page id
+     * @param int[]                   $pageIds the pages the editor may manage
      */
     public function replacePages(array $map, array $pageIds): void
     {
         $all = $this->all();
         foreach ($pageIds as $pageId) {
             $pageId = (int) $pageId;
-            if ($pageId < 1) {
+            if ($pageId < 1 || !array_key_exists($pageId, $map)) {
                 continue;
             }
-            $row = $map[$pageId] ?? null;
+            $row = $map[$pageId];
             $clean = is_array($row) ? $this->normalize($row) : [];
             if ($clean === []) {
                 unset($all[$pageId]);
