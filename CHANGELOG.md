@@ -9,6 +9,12 @@ GitHub release and shipped no installable asset.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A book's volume stays a volume in CSL-JSON when the book has no series**, as in BibTeX;
+  a number within a named series is still `collection-number`.
+  ([#16](https://github.com/AM-Digital-Research-Environment/DRE-SEO/issues/16))
+
 ## [1.1.1] - 2026-11-25
 
 ### Security

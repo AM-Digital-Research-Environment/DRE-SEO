@@ -194,6 +194,21 @@ final class CitationExportTest extends TestCase
         // A volume of a multi-volume book with no series stays a volume.
         $volume = new CitationRecord(id: 1, kind: CitationKind::Book, title: 'Handbook', volume: '2');
         $this->assertSame(1, preg_match('/^  volume +=\s\{2\},$/m', $export->serialize($volume, 'bibtex')));
+
+        // CSL-JSON draws the same line: a series number is collection-number,
+        // a volume with no series stays a volume.
+        $csl = json_decode($export->serialize($book, 'csljson'), true, flags: JSON_THROW_ON_ERROR)[0];
+        $this->assertSame('Africa Multiple', $csl['collection-title']);
+        $this->assertSame('4', $csl['collection-number']);
+        $this->assertTrue(!array_key_exists('volume', $csl), 'not one volume of a multi-volume work');
+
+        $csl = json_decode($export->serialize($volume, 'csljson'), true, flags: JSON_THROW_ON_ERROR)[0];
+        $this->assertSame('2', $csl['volume']);
+        $this->assertTrue(!array_key_exists('collection-number', $csl), 'no series to number it in');
+        $this->assertTrue(!array_key_exists('collection-title', $csl));
+
+        $csl = json_decode($export->serialize($report, 'csljson'), true, flags: JSON_THROW_ON_ERROR)[0];
+        $this->assertSame('2020-09', $csl['collection-number']);
     }
 
     public function testAKeywordHoldingACommaStaysOneKeyword(): void

@@ -135,6 +135,19 @@ final class CitationExport
         return in_array($record->kind, [CitationKind::Book, CitationKind::Report], true);
     }
 
+    /**
+     * A record's CSL `volume`. A book or report in a series carries its number
+     * as `collection-number`, and a report with no series as its `number`; a
+     * book with no series is one volume of a multi-volume work.
+     */
+    private function cslVolume(CitationRecord $record): ?string
+    {
+        if ($this->isSeries($record)) {
+            return $record->kind === CitationKind::Book && $record->container === null ? $record->volume : null;
+        }
+        return $record->volume;
+    }
+
     // ─── BibTeX ──────────────────────────────────────────────────────────────
 
     private function bibtex(CitationRecord $record): string
@@ -414,9 +427,12 @@ final class CitationExport
             $container = null;
             if ($record->container !== null) {
                 $item['collection-title'] = $record->container;
-            }
-            if ($record->volume !== null) {
-                $item['collection-number'] = $record->volume;
+                // The number of a book or report in its series, as biblatex
+                // `number` above; with no series a book's number stays its
+                // volume, and a report's is its report number.
+                if ($record->volume !== null) {
+                    $item['collection-number'] = $record->volume;
+                }
             }
         } else {
             $container = $record->container ?? $record->bookTitle;
@@ -428,9 +444,11 @@ final class CitationExport
             'publisher'        => $record->publisher ?? ($record->kind === CitationKind::Video ? $record->platform : null),
             'publisher-place'  => $record->place,
             'event-title'      => $record->event,
-            'volume'           => $this->isSeries($record) ? null : $record->volume,
+            'volume'           => $this->cslVolume($record),
             'issue'            => $record->issue,
-            'number'           => $record->number,
+            'number'           => $record->kind === CitationKind::Report && $record->container === null
+                ? $record->number ?? $record->volume
+                : $record->number,
             'page'             => $record->pageRange(),
             'number-of-pages'  => $record->pageCount,
             'genre'            => $this->genre($record),
