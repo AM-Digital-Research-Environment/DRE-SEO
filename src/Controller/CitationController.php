@@ -31,9 +31,9 @@ use Omeka\Api\Representation\ItemRepresentation;
  * *default site's* item page, so a downloaded citation points at the same
  * address regardless of which site the reader came from.
  *
- * The downloads are open to scripts on any origin (CORS), carry an ETag and
- * the record's Last-Modified. Anonymous downloads may be cached for five
- * minutes. Authenticated downloads are private and must not be stored.
+ * The downloads are open to scripts on any origin (CORS) and revalidate by
+ * their ETag alone (see {@see \DRESeo\Service\HttpCache}). Anonymous
+ * downloads may be cached for five minutes. Authenticated downloads are private and must not be stored.
  */
 class CitationController extends AbstractActionController
 {
@@ -84,7 +84,6 @@ class CitationController extends AbstractActionController
         return $this->respondCacheable(
             $body,
             $contentType,
-            $this->modified($item),
             $headers,
             ['Content-Disposition' => 'attachment; filename="' . $this->citationExport->filename($record, $format) . '"']
         );
@@ -117,16 +116,5 @@ class CitationController extends AbstractActionController
         }
 
         return $url !== '' ? $url : null;
-    }
-
-    /** When the item last changed (else was created), for Last-Modified. */
-    private function modified(ItemRepresentation $item): ?\DateTimeInterface
-    {
-        try {
-            $date = $item->modified() ?? $item->created();
-        } catch (\Throwable $e) {
-            return null;
-        }
-        return $date instanceof \DateTimeInterface ? $date : null;
     }
 }

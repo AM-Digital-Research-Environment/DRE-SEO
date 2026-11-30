@@ -395,8 +395,10 @@ so the `<meta>` tags are — and should stay — the one channel it reads.
 The theme's record rail calls the `dreCitation($item)` view helper, which formats the record in
 **Chicago** (18th ed.), **APA** (7th) and **MLA** (9th) and links BibTeX / RIS / CSL-JSON /
 plain-text downloads at `/cite/{id}/{format}` (`txt` is the default style as UTF-8 text,
-named `{accession}.txt`). The downloads carry `Access-Control-Allow-Origin: *`, an `ETag`,
-the record's `Last-Modified`, and answer a matching conditional request with 304. Downloads
+named `{accession}.txt`). The downloads carry `Access-Control-Allow-Origin: *` and an `ETag`
+over the exported body, and answer a matching `If-None-Match` with 304. They send no
+`Last-Modified`: a citation includes linked records (an author's name), whose correction
+changes the download without changing the cited item's modification time. Downloads
 and 304 responses send `Cache-Control: public, max-age=300` to anonymous readers and
 `Cache-Control: private, no-store` to signed-in users. The URL in every citation is the record's persistent
 identifier (see [One identity per record](#one-identity-per-record)); a DOI, when the record
@@ -589,7 +591,7 @@ DRESeo/
 │       ├── LanguageCode.php          # ISO 639-2/3 → BCP 47
 │       ├── SearchPage.php            # search results routes (noindex)
 │       ├── ImageDimensions.php       # og:image size of a local file
-│       ├── HttpCache.php             # ETag / Last-Modified for /cite
+│       ├── HttpCache.php             # ETag revalidation for /cite
 │       ├── CitationData.php          # an item as a citation record (Citation/: the record,
 │       │                             #   its creators and dates)
 │       ├── CitationKind.php, CitationKindMap.php # template → citation kind, export types

@@ -3,8 +3,6 @@ declare(strict_types=1);
 
 namespace DRESeo\Test\Service;
 
-use DateTimeImmutable;
-use DateTimeZone;
 use DRESeo\Service\Citation\CitationRecord;
 use DRESeo\Service\Citation\Creator;
 use DRESeo\Service\Citation\IssuedDate;
@@ -420,17 +418,16 @@ final class CitationExportTest extends TestCase
         $this->assertSame($text, $export->serialize(self::exportFixture(), 'txt'), 'deterministic body');
     }
 
-    public function testCitationDownloadsRevalidateByETagThenByLastModified(): void
+    public function testCitationDownloadsRevalidateByTheirETagAlone(): void
     {
         $etag = HttpCache::etag('body');
-        $modified = new DateTimeImmutable('2026-10-01 12:00:00', new DateTimeZone('UTC'));
 
-        $this->assertSame('Thu, 01 Oct 2026 12:00:00 GMT', HttpCache::lastModified($modified));
-        $this->assertTrue(HttpCache::notModified($etag, $modified, $etag, null));
-        $this->assertTrue(HttpCache::notModified($etag, $modified, '"other", W/' . $etag, null));
-        $this->assertTrue(!HttpCache::notModified($etag, $modified, '"other"', 'Thu, 01 Oct 2026 13:00:00 GMT'), 'If-None-Match wins');
-        $this->assertTrue(HttpCache::notModified($etag, $modified, null, 'Thu, 01 Oct 2026 12:00:00 GMT'));
-        $this->assertTrue(!HttpCache::notModified($etag, $modified, null, 'Thu, 01 Oct 2026 11:59:59 GMT'));
-        $this->assertTrue(!HttpCache::notModified($etag, null, null, 'Thu, 01 Oct 2026 12:00:00 GMT'));
+        $this->assertTrue(HttpCache::notModified($etag, $etag));
+        $this->assertTrue(HttpCache::notModified($etag, '"other", W/' . $etag));
+        $this->assertTrue(HttpCache::notModified($etag, '*'));
+        $this->assertTrue(!HttpCache::notModified($etag, '"other"'));
+        $this->assertTrue(!HttpCache::notModified($etag, HttpCache::etag('corrected body')), 'a changed body is sent again');
+        $this->assertTrue(!HttpCache::notModified($etag, null), 'no condition, no 304');
+        $this->assertTrue(!HttpCache::notModified($etag, ' '));
     }
 }

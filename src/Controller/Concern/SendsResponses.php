@@ -51,11 +51,11 @@ trait SendsResponses
     }
 
     /**
-     * A generated document with cache validators ({@see HttpCache}): a strong
-     * ETag over the body, the record's last change as Last-Modified, and a
-     * short public max-age, so a reference manager or a cache revalidates
-     * cheaply. A conditional request whose copy is current is answered 304,
-     * with the validators and no body.
+     * A generated document with a cache validator ({@see HttpCache}): a strong
+     * ETag over the body, and a short public max-age, so a reference manager or
+     * a cache revalidates cheaply. A conditional request whose copy is current
+     * is answered 304, with the validator and no body. No Last-Modified: the
+     * body depends on more than one record's modification time.
      *
      * @param array<string,string> $headers     sent with every answer, 304 included, first
      * @param array<string,string> $bodyHeaders sent with the body only, after its content type
@@ -63,16 +63,11 @@ trait SendsResponses
     private function respondCacheable(
         string $body,
         string $contentType,
-        ?\DateTimeInterface $modified,
         array $headers = [],
         array $bodyHeaders = []
     ): Response {
         $etag = HttpCache::etag($body);
         $headers += ['Cache-Control' => 'public, max-age=' . HttpCache::MAX_AGE, 'ETag' => $etag];
-        $lastModified = HttpCache::lastModified($modified);
-        if ($lastModified !== null) {
-            $headers['Last-Modified'] = $lastModified;
-        }
         $headers['X-Robots-Tag'] = 'noindex';
 
         $response = $this->httpResponse();
@@ -82,14 +77,7 @@ trait SendsResponses
         }
 
         $request = $this->getRequest();
-        if (
-            HttpCache::notModified(
-                $etag,
-                $modified,
-                self::requestHeader($request, 'If-None-Match'),
-                self::requestHeader($request, 'If-Modified-Since')
-            )
-        ) {
+        if (HttpCache::notModified($etag, self::requestHeader($request, 'If-None-Match'))) {
             $response->setStatusCode(304);
             $response->setContent('');
             return $response;

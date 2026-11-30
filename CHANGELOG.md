@@ -11,6 +11,10 @@ GitHub release and shipped no installable asset.
 
 ### Fixed
 
+- **Citation downloads revalidate by their `ETag` alone.** They no longer send the item's
+  `Last-Modified` or answer `If-Modified-Since`: a citation includes linked records, and
+  correcting a linked author's name changes the download without changing the item's
+  modification time. ([#15](https://github.com/AM-Digital-Research-Environment/DRE-SEO/issues/15))
 - **A book's volume stays a volume in CSL-JSON when the book has no series**, as in BibTeX;
   a number within a named series is still `collection-number`.
   ([#16](https://github.com/AM-Digital-Research-Environment/DRE-SEO/issues/16))

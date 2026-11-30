@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace DRESeo\Test\Integration;
 
 use DRESeo\Controller\CitationController;
+use DRESeo\Service\CitationData;
 use DRESeo\Service\CitationExport;
 use DRESeo\Service\Controller\CitationControllerFactory;
 use DRESeo\Service\DefaultSite;
@@ -30,22 +31,25 @@ use Omeka\Entity\User;
  */
 final class CitationControllerTest extends OmekaTestCase
 {
+    /** @var array<int,FixedItem> what the API answers, by id */
+    private array $items = [];
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        $items = [
+        $this->items = [
             7 => new FixedItem(7, 'A public record', true, new \DateTime('2026-03-04 05:06:07 UTC')),
             8 => new FixedItem(8, 'A private record', false),
         ];
         $api = $this->createStub(Manager::class);
-        $api->method('read')->willReturnCallback(static function (string $resource, $id) use ($items): ApiResponse {
+        $api->method('read')->willReturnCallback(function (string $resource, $id): ApiResponse {
             if ($resource === 'sites') {
                 return new ApiResponse(new FixedSite());
             }
             // Omeka's API answers an unknown id, or one the visitor may not
             // see, with a NotFoundException.
-            return isset($items[$id]) ? new ApiResponse($items[$id]) : throw new NotFoundException();
+            return isset($this->items[$id]) ? new ApiResponse($this->items[$id]) : throw new NotFoundException();
         });
         $this->services->setAllowOverride(true);
         $this->services->setService('Omeka\ApiManager', $api);
@@ -87,7 +91,7 @@ final class CitationControllerTest extends OmekaTestCase
         $this->assertSame('*', $headers->get('Access-Control-Allow-Origin')->getFieldValue());
         $this->assertSame('max-age=300, public', $headers->get('Cache-Control')->getFieldValue());
         $this->assertSame('noindex', $headers->get('X-Robots-Tag')->getFieldValue());
-        $this->assertSame('Wed, 04 Mar 2026 05:06:07 GMT', $headers->get('Last-Modified')->getFieldValue());
+        $this->assertFalse($headers->has('Last-Modified'), 'the body, not the item, is the validator');
         $this->assertStringStartsWith('attachment; filename="', $headers->get('Content-Disposition')->getFieldValue());
         $this->assertMatchesRegularExpression('/^"[^"]+"$/', $headers->get('ETag')->getFieldValue());
     }
@@ -107,6 +111,33 @@ final class CitationControllerTest extends OmekaTestCase
 
         $stale = $this->dispatch(7, 'ris', ['If-None-Match' => '"another"']);
         $this->assertSame(200, $stale->getStatusCode());
+    }
+
+    public function testACorrectedLinkedRecordIsServedAlthoughTheItemDidNotChange(): void
+    {
+        $before = $this->dispatch(7, 'csljson');
+        $oldEtag = $before->getHeaders()->get('ETag')->getFieldValue();
+
+        // A linked author's corrected name changes the citation, not the cited
+        // item's modification time: the same item, the same date, a new body.
+        $this->items[7] = new FixedItem(7, 'A corrected record', true, new \DateTime('2026-03-04 05:06:07 UTC'));
+        // A later request, which builds its citations afresh: CitationData
+        // keeps what it built for the rest of its own request.
+        $this->services->setService(CitationData::class, $this->services->build(CitationData::class));
+
+        $sinceThen = $this->dispatch(7, 'csljson', ['If-Modified-Since' => 'Wed, 04 Mar 2026 05:06:07 GMT']);
+        $this->assertSame(200, $sinceThen->getStatusCode(), 'a date says nothing about linked records');
+        $this->assertStringContainsString('A corrected record', $sinceThen->getContent());
+
+        $stale = $this->dispatch(7, 'csljson', ['If-None-Match' => $oldEtag]);
+        $this->assertSame(200, $stale->getStatusCode());
+        $this->assertStringContainsString('A corrected record', $stale->getContent());
+        $newEtag = $stale->getHeaders()->get('ETag')->getFieldValue();
+        $this->assertNotSame($oldEtag, $newEtag);
+
+        $current = $this->dispatch(7, 'csljson', ['If-None-Match' => $newEtag]);
+        $this->assertSame(304, $current->getStatusCode());
+        $this->assertSame('', $current->getContent());
     }
 
     public function testAuthenticatedDownloadsAndRevalidationsArePrivateAndNotStored(): void
