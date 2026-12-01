@@ -24,9 +24,12 @@ final class PingerTest extends TestCase
     protected function setUp(): void
     {
         $this->adapter = new RecordingHttpAdapter();
-        $client = new Client();
-        $client->setAdapter($this->adapter);
-        $this->pinger = new Pinger($client);
+        $adapter = $this->adapter;
+        $this->pinger = new Pinger(static function () use ($adapter): Client {
+            $client = new Client();
+            $client->setAdapter($adapter);
+            return $client;
+        });
     }
 
     /** @param string[] $urls */
@@ -53,10 +56,30 @@ final class PingerTest extends TestCase
         $this->assertSame(503, $this->submit());
     }
 
-    public function testATransportFailureIsNotSent(): void
+    /** A transport failure reaches the job, which logs why. */
+    public function testATransportFailureThrows(): void
     {
         $this->adapter->setNextRequestWillFail(true);
-        $this->assertSame(Pinger::NOT_SENT, $this->submit());
+        $this->expectException(\Throwable::class);
+        $this->submit();
+    }
+
+    /** Each submission has a client of its own: nothing it sets outlives it. */
+    public function testEachSubmissionGetsAFreshClient(): void
+    {
+        $clients = [];
+        $pinger = new Pinger(function () use (&$clients): Client {
+            $client = new Client();
+            $client->setAdapter($this->adapter);
+            return $clients[] = $client;
+        });
+        $this->adapter->setResponse("HTTP/1.1 200 OK\r\n\r\n");
+
+        $pinger->submitIndexNow('example.test', 'a1b2c3d4e5f60718', 'https://example.test/a1b2c3d4e5f60718.txt', self::URLS);
+        $pinger->submitIndexNow('example.test', 'a1b2c3d4e5f60718', 'https://example.test/a1b2c3d4e5f60718.txt', self::URLS);
+
+        $this->assertCount(2, $clients);
+        $this->assertNotSame($clients[0], $clients[1]);
     }
 
     /** A key IndexNow could never verify, or nothing to say, is not sent at all. */

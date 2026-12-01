@@ -37,8 +37,7 @@ final class PingSearchEnginesTest extends TestCase
 
     private function drain(): void
     {
-        $client = new Client();
-        $client->setAdapter($this->adapter);
+        $adapter = $this->adapter;
 
         // Omeka's logger interpolates {placeholders} from the context.
         $logger = new Logger();
@@ -49,7 +48,11 @@ final class PingSearchEnginesTest extends TestCase
         $settings = new SettingsGate($this->settings);
         $services->setService(SettingsGate::class, $settings);
         $services->setService(PingQueue::class, new PingQueue($settings, $this->createStub(Dispatcher::class), $this->outbox, $logger));
-        $services->setService(Pinger::class, new Pinger($client));
+        $services->setService(Pinger::class, new Pinger(static function () use ($adapter): Client {
+            $client = new Client();
+            $client->setAdapter($adapter);
+            return $client;
+        }));
         $services->setService('Omeka\\Logger', $logger);
 
         (new PingSearchEngines(new Job(), $services))->perform();
@@ -127,6 +130,18 @@ final class PingSearchEnginesTest extends TestCase
         // The figures travel as context too, for a log writer that keeps it.
         $extra = $this->log->events[0]['extra'];
         self::assertSame([2, self::HOST, 403], [$extra['count'], $extra['host'], $extra['status']]);
+    }
+
+    /** No answer at all (DNS, TLS, a timeout): logged with its reason, and retried. */
+    public function testATransportFailureIsLoggedWithItsReasonAndRetried(): void
+    {
+        $this->adapter->setNextRequestWillFail(true);
+        $this->drain();
+
+        self::assertSame(['pending' => 2, 'failed' => 0], $this->outbox->counts());
+        $errors = $this->messages('ERR');
+        self::assertCount(1, $errors);
+        self::assertStringStartsWith('DRESeo: IndexNow transport failed for ' . self::HOST . ': ', $errors[0]);
     }
 
     public function testAServerErrorIsRetriedNotParked(): void

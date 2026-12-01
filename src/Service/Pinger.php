@@ -18,7 +18,13 @@ class Pinger
     private const ENDPOINT = 'https://api.indexnow.org/indexnow';
     private const MAX_URLS = 10000;
 
-    public function __construct(private readonly HttpClient $httpClient)
+    /**
+     * @param \Closure():HttpClient $newClient a client of its own for each
+     *        submission. Laminas' client has no deep clone: a copy of Omeka's
+     *        shared one shares its request and adapter, and this request's
+     *        method, body, headers and timeout would leak into the next user.
+     */
+    public function __construct(private readonly \Closure $newClient)
     {
     }
 
@@ -28,7 +34,9 @@ class Pinger
     /**
      * @param string[] $urls
      * @return int the HTTP status IndexNow answered (200/202 accepted), or
-     *             {@see NOT_SENT}
+     *             {@see NOT_SENT} when there was nothing to send
+     * @throws \Throwable when it could not be sent (DNS, TLS, a timeout), for
+     *         the job to log with its reason
      */
     public function submitIndexNow(string $host, string $key, string $keyLocation, array $urls): int
     {
@@ -48,19 +56,14 @@ class Pinger
             return self::NOT_SENT;
         }
 
-        try {
-            // Clone so per-request state never leaks into the shared client.
-            $client = clone $this->httpClient;
-            $client->setUri(self::ENDPOINT);
-            $client->setMethod('POST');
-            $client->setOptions(['timeout' => 10]);
-            $client->setHeaders(['Content-Type' => 'application/json; charset=utf-8']);
-            $client->setRawBody($payload);
-            $response = $client->send();
-            return (int) $response->getStatusCode();
-        } catch (\Throwable $e) {
-            return self::NOT_SENT;
-        }
+        $client = ($this->newClient)();
+        $client->setUri(self::ENDPOINT);
+        $client->setMethod('POST');
+        // A redirect is no acceptance: IndexNow answers the POST itself.
+        $client->setOptions(['timeout' => 10, 'maxredirects' => 0]);
+        $client->setHeaders(['Content-Type' => 'application/json; charset=utf-8']);
+        $client->setRawBody($payload);
+        return (int) $client->send()->getStatusCode();
     }
 
     public static function accepted(int $status): bool
