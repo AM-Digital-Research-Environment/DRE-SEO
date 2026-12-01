@@ -281,21 +281,23 @@ class StructuredData
         AbstractResourceEntityRepresentation $resource,
         SiteRepresentation $site
     ): void {
-        $alternate = $this->firstString($resource, ['dcterms:alternative']);
+        // Every curated variant (dcterms:alternative), as one string or a list.
+        $alternates = $this->labels($resource, 'dcterms:alternative');
 
         switch ($type) {
             case 'Person':
                 // Records are titled "Surname, Forename"; schema.org's name is
-                // the name as written, with the parts alongside.
+                // the name as written, with the parts alongside, and the
+                // inverted form is one more variant — unless it is the name.
                 $creator = Creator::parse((string) $resource->displayTitle(), false);
                 if ($creator->given !== null) {
                     $data['name'] = $creator->given . ' ' . $creator->family;
                     $data['givenName'] = $creator->given;
                     $data['familyName'] = $creator->family;
-                    $data['alternateName'] = $creator->literal;
+                    array_unshift($alternates, $creator->literal);
                 }
-                $affiliation = $this->firstLink($resource, 'dcterms:isPartOf', $site, 'Organization');
-                if ($affiliation) {
+                $affiliation = $this->oneOrMany($this->links($resource, ['dcterms:isPartOf'], $site, 'Organization'));
+                if ($affiliation !== null) {
                     $data['affiliation'] = $affiliation;
                 }
                 break;
@@ -314,8 +316,9 @@ class StructuredData
 
             case 'ResearchProject':
             case 'Organization':
-                $parent = $this->firstLink($resource, 'dcterms:isPartOf', $site, 'Organization');
-                if ($parent) {
+                // A project may sit in more than one research section.
+                $parent = $this->oneOrMany($this->links($resource, ['dcterms:isPartOf'], $site, 'Organization'));
+                if ($parent !== null) {
                     $data['parentOrganization'] = $parent;
                 }
                 $funders = $this->links($resource, ['frapo:isFundedBy'], $site, 'Organization');
@@ -354,9 +357,32 @@ class StructuredData
                 }
                 break;
         }
-        if ($alternate !== null && !isset($data['alternateName'])) {
-            $data['alternateName'] = $alternate;
+        $name = $data['name'] ?? null;
+        $alternates = array_values(array_unique(array_filter(
+            $alternates,
+            static fn (string $alternate): bool => $alternate !== '' && $alternate !== $name
+        )));
+        $alternateName = $this->oneOrMany($alternates);
+        if ($alternateName !== null) {
+            $data['alternateName'] = $alternateName;
         }
+    }
+
+    /**
+     * One value as itself, several as a list, none as null: the shape a
+     * single-valued property kept before it took more than one.
+     *
+     * @template T
+     * @param list<T> $values
+     * @return T|list<T>|null
+     */
+    private function oneOrMany(array $values): mixed
+    {
+        return match (count($values)) {
+            0 => null,
+            1 => $values[0],
+            default => $values,
+        };
     }
 
     /** @param array<mixed> $data */

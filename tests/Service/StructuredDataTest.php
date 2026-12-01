@@ -101,6 +101,46 @@ final class StructuredDataTest extends TestCase
         $this->assertTrue(!isset($data['image']), 'no image is claimed for a record that has none');
     }
 
+    /** Curated name variants survive beside the inverted form, and every affiliation is kept. */
+    public function testAPersonKeepsEveryNameVariantAndEveryAffiliation(): void
+    {
+        $builder = new StructuredData([2 => 'Organization', 4 => 'Person']);
+        $person = new Resource('Doe, Jane', 4, 'Person', [
+            'dcterms:alternative' => [new Value('J. D. Smith'), new Value('Doe, Jane')],
+            'dcterms:isPartOf' => [
+                new Value(resource: new Resource('University of Bayreuth', 2, idValue: 11)),
+                new Value(resource: new Resource('Moi University', 2, idValue: 12)),
+            ],
+        ]);
+
+        $data = $builder->forResource($person, new SiteRepresentation(), null, null);
+
+        $this->assertSame('Jane Doe', $data['name']);
+        $this->assertSame(['Doe, Jane', 'J. D. Smith'], $data['alternateName'], 'each variant once');
+        $this->assertSame(['University of Bayreuth', 'Moi University'], array_column($data['affiliation'], 'name'));
+
+        // A title not inverted is the name itself: no variant repeats it.
+        $plain = new Resource('Jane Doe', 4, 'Person', ['dcterms:isPartOf' => [new Value(resource: new Resource('Moi University', 2))]]);
+        $data = $builder->forResource($plain, new SiteRepresentation(), null, null);
+        $this->assertArrayNotHasKey('alternateName', $data);
+        $this->assertSame('Moi University', $data['affiliation']['name'], 'one affiliation stays one node');
+    }
+
+    public function testAProjectInTwoSectionsNamesBoth(): void
+    {
+        $builder = new StructuredData([5 => 'ResearchProject', 7 => 'ResearchProject']);
+        $project = new Resource('A project', 5, 'Project', [
+            'dcterms:isPartOf' => [
+                new Value(resource: new Resource('Affiliations', 7, idValue: 21)),
+                new Value(resource: new Resource('Knowledges', 7, idValue: 22)),
+            ],
+        ]);
+
+        $data = $builder->forResource($project, new SiteRepresentation(), null, null);
+
+        $this->assertSame(['Affiliations', 'Knowledges'], array_column($data['parentOrganization'], 'name'));
+    }
+
     public function testASubjectHeadingIsADefinedTermInItsVocabulary(): void
     {
         $term = new Resource('Gender', 6, 'Authority file', [

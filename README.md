@@ -248,8 +248,8 @@ keyed by Omeka resource-template id:
 |---|---|
 | Organisation (2) | `Organization` (+ `sameAs` ← Wikidata) |
 | Location (3) | `Place` (+ numeric `geo`, `containedInPlace`, `sameAs` ← Wikidata) |
-| Persons (4) | `Person` (natural-order `name`, `givenName`/`familyName`, `affiliation`, `sameAs` ← GND, ORCID, VIAF, ISNI, OpenAlex) |
-| Projects (5) | `ResearchProject` (+ `funder`, `parentOrganization`, `alternateName`) |
+| Persons (4) | `Person` (natural-order `name`, `givenName`/`familyName`, `alternateName` ← the inverted title and every `dcterms:alternative`, every `affiliation`, `sameAs` ← GND, ORCID, VIAF, ISNI, OpenAlex) |
+| Projects (5) | `ResearchProject` (+ `funder`, every research section as `parentOrganization`, `alternateName`) |
 | Authority Resource (6) | `DefinedTerm` in its vocabulary (`inDefinedTermSet` ← `dcterms:type`, `sameAs` ← LCSH / Wikidata) |
 | Research sections (7) | `ResearchProject` (+ `member`) |
 | Journals (23) | `Periodical` (+ `issn`, `publisher`) |
