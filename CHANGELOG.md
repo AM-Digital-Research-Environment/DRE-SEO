@@ -18,6 +18,7 @@ GitHub release and shipped no installable asset.
 - **A chapter names its book's series.** A chapter's `dre:series` (92 on AMIRA) is exported as BibTeX `series`, RIS `T3`, CSL-JSON `collection-title` and in the Chicago citation, with the book's number in it (`bibo:volume`) as `number` / `SV` / `collection-number` instead of a volume of the book. The theme's record array gains `series` and `seriesNumber`.
 - **A database outage no longer turns the sitemap into a 404.** When the default site cannot be looked up, the sitemap answers `503` with `Retry-After: 300`, as for any other failure, instead of telling crawlers it is gone; robots.txt is still served, without its `Sitemap` line. A configured default site that was deleted still falls back to the first site.
 - **A cached items sitemap no longer queries the database.** `/sitemap-items-{n}.xml` counted the items on every request before reading the cache; it now asks whether a chunk exists only when building it, so a warm cache (or its stale copy during an outage) is served without a query.
+- **Citation downloads survive odd values.** A brace in a BibTeX value is written as `	extbraceleft{}` / `	extbraceright{}`, since BibTeX and Biber count a backslashed brace too and could close the field early; a brace in a DOI or URL is percent-encoded; only a page range's separator becomes an en dash (`S-1--S-5`). Invalid UTF-8 in a legacy value is replaced instead of emptying the CSL-JSON file, letting a raw newline start a new RIS tag, or blanking the value in the formatted citations.
 
 ## [1.2.0] - 2026-12-01
 

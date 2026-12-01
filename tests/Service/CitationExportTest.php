@@ -222,9 +222,49 @@ final class CitationExportTest extends TestCase
         $record = new CitationRecord(id: 1, kind: CitationKind::Book, title: 'Odd} title', abstract: 'x}, author = {y');
         $bibtex = (new CitationExport())->serialize($record, 'bibtex');
 
-        $this->assertStringContainsString('title    = {{Odd\} title}}', $bibtex);
-        $this->assertStringContainsString('abstract = {x\}, author = \{y}', $bibtex);
+        // BibTeX counts a backslashed brace too, so a brace is a command.
+        $this->assertStringContainsString('title    = {{Odd\textbraceright{} title}}', $bibtex);
+        $this->assertStringContainsString('abstract = {x\textbraceright{}, author = \textbraceleft{}y}', $bibtex);
         $this->assertSame(0, preg_match('/^  author/m', $bibtex), 'no injected field');
+        foreach (explode("\n", trim($bibtex)) as $line) {
+            if (str_starts_with($line, '  ')) {
+                $this->assertSame(substr_count($line, '{'), substr_count($line, '}'), "balanced: {$line}");
+            }
+        }
+    }
+
+    public function testVerbatimFieldsAndPagesCannotUnbalanceTheEntry(): void
+    {
+        $record = new CitationRecord(
+            id: 1,
+            kind: CitationKind::Article,
+            title: 'A title',
+            pageFirst: 'S-1',
+            pageLast: 'S-5',
+            doi: '10.1000/a}b',
+            url: "https://example.test/{x}\nnext",
+        );
+        $bibtex = (new CitationExport())->serialize($record, 'bibtex');
+
+        $this->assertStringContainsString('pages = {S-1--S-5}', $bibtex, 'only the range separator is an en dash');
+        $this->assertStringContainsString('doi   = {10.1000/a%7Db}', $bibtex);
+        $this->assertStringContainsString('url   = {https://example.test/%7Bx%7Dnext}', $bibtex);
+    }
+
+    public function testInvalidUtf8NeitherEmptiesCslJsonNorBreaksARisRecord(): void
+    {
+        $record = new CitationRecord(id: 1, kind: CitationKind::Article, title: "Caf\xE9", abstract: "Bad \xE9 byte\nER  - \nTY  - JOUR");
+        $export = new CitationExport();
+
+        $csl = json_decode((string) $export->serialize($record, 'csljson'), true, flags: JSON_THROW_ON_ERROR)[0];
+        $this->assertSame("Caf\u{FFFD}", $csl['title']);
+
+        $ris = (string) $export->serialize($record, 'ris');
+        $this->assertSame(1, preg_match_all('/^TY  - /m', $ris), 'no injected record');
+        $this->assertSame(1, preg_match_all('/^ER  - /m', $ris));
+        $this->assertStringContainsString('ER  - TY  - JOUR', $ris, 'the newlines are collapsed');
+
+        $this->assertStringContainsString('Caf', (string) $export->serialize($record, 'txt'));
     }
 
     public function testCslLanguageIsTheLocaleCode(): void

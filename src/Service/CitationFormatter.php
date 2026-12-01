@@ -921,7 +921,7 @@ final class CitationFormatter
 
     private function esc(?string $text): string
     {
-        return $text === null ? '' : htmlspecialchars($text, ENT_QUOTES, 'UTF-8');
+        return $text === null ? '' : htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 
     /** Escape $text and wrap non-empty in <em>. */

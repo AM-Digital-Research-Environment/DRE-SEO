@@ -98,7 +98,7 @@ final class CitationExport
     private function plainText(CitationRecord $record): string
     {
         $html = ($this->formatter ?? new CitationFormatter())->format($record, $this->style, $this->locale);
-        $text = html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $text = mb_scrub(html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8'), 'UTF-8');
         return trim((string) preg_replace('/\s+/u', ' ', $text)) . "\n";
     }
 
@@ -235,19 +235,24 @@ final class CitationExport
             $this->addField($fields, 'number', $record->issue ?? $record->number ?? $record->seriesNumber);
         }
         $this->addField($fields, 'pagetotal', $record->pageCount);
-        $pages = $record->pageRange();
+        // The range's two ends joined by an en dash; a hyphen inside a page
+        // locator stays a hyphen.
+        $range = $record->pageRange();
+        $pages = $record->pageFirst !== null && $record->pageLast !== null && $record->pageFirst !== $record->pageLast
+            ? $this->bibtexEscape($record->pageFirst) . '--' . $this->bibtexEscape($record->pageLast)
+            : ($range !== null ? $this->bibtexEscape($range) : null);
         if ($pages !== null) {
-            $fields['pages'] = str_replace('-', '--', $pages);
+            $fields['pages'] = $pages;
         }
         $this->addField($fields, 'issn', $record->issn);
         $this->addField($fields, 'isbn', $record->isbn);
         // DOI/URL are verbatim fields — do NOT LaTeX-escape them; an underscore
         // in a handle or slug must reach biber literally.
         if ($record->doi !== null) {
-            $fields['doi'] = $record->doi;
+            $fields['doi'] = $this->bibtexVerbatim($record->doi);
         }
         if ($record->url !== null) {
-            $fields['url'] = $record->url;
+            $fields['url'] = $this->bibtexVerbatim($record->url);
         }
         $this->addField($fields, 'language', $record->language);
         if ($record->keywords !== []) {
@@ -307,13 +312,15 @@ final class CitationExport
     {
         // Escape the LaTeX specials that would otherwise break a value, braces
         // included: an unbalanced one in a title would end the field early.
-        // The braces this class adds (around a title, a corporate name, a
-        // keyword) are added after escaping. strtr() replaces in one pass, so
-        // the braces of \textbackslash{} are not escaped again.
+        // BibTeX and Biber count every brace, a backslashed one too, so a
+        // brace becomes a command whose own braces balance. The braces this
+        // class adds (around a title, a corporate name, a keyword) are added
+        // after escaping. strtr() replaces in one pass, so the braces of
+        // \textbackslash{} are not escaped again.
         return strtr($text, [
             '\\' => '\\textbackslash{}',
-            '{'  => '\\{',
-            '}'  => '\\}',
+            '{'  => '\\textbraceleft{}',
+            '}'  => '\\textbraceright{}',
             '&'  => '\\&',
             '%'  => '\\%',
             '$'  => '\\$',
@@ -322,6 +329,16 @@ final class CitationExport
             '~'  => '\\textasciitilde{}',
             '^'  => '\\textasciicircum{}',
         ]);
+    }
+
+    /**
+     * A DOI or URL for a verbatim field: as it is, but on one line and with
+     * its braces percent-encoded, since a verbatim field cannot escape a
+     * brace and an unbalanced one would end the entry early.
+     */
+    private function bibtexVerbatim(string $value): string
+    {
+        return strtr((string) preg_replace('/[\r\n]+/', '', $value), ['{' => '%7B', '}' => '%7D']);
     }
 
     // ─── RIS ─────────────────────────────────────────────────────────────────
@@ -392,7 +409,9 @@ final class CitationExport
             return null;
         }
         // RIS is line-oriented; collapse any embedded newlines in the value.
-        $value = preg_replace('/\s*\R\s*/u', ' ', $value) ?? $value;
+        // Invalid UTF-8 is replaced first: the pattern fails on it, and an
+        // uncollapsed newline would start a tag of its own.
+        $value = (string) preg_replace('/\s*\R\s*/u', ' ', mb_scrub($value, 'UTF-8'));
         return sprintf('%-2s  - %s', $tag, $value);
     }
 
@@ -502,10 +521,12 @@ final class CitationExport
             $item['keyword'] = implode(', ', $record->keywords);
         }
 
-        // CSL-JSON is an array of item objects.
+        // CSL-JSON is an array of item objects. Invalid UTF-8 in a legacy
+        // value is replaced, not a reason to send an empty file.
         return json_encode(
             [$item],
             JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+            | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR
         ) . "\n";
     }
 

@@ -107,7 +107,7 @@ class Citation extends AbstractHelper
         if ($curated !== null) {
             $styles[self::CURATED_STYLE] = [
                 'label' => $this->curatedLabel,
-                'html'  => htmlspecialchars($curated, ENT_QUOTES, 'UTF-8'),
+                'html'  => htmlspecialchars($curated, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
             ];
         }
         foreach ($this->styleLabels as $id => $label) {
