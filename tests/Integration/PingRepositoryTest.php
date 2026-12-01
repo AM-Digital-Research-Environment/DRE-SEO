@@ -6,6 +6,7 @@ namespace DRESeo\Test\Integration;
 use Doctrine\DBAL\DriverManager;
 use DRESeo\Service\PingOutcome;
 use DRESeo\Service\PingRepository;
+use DRESeo\Test\Integration\Double\InterleavingConnection;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -118,6 +119,63 @@ final class PingRepositoryTest extends TestCase
         self::assertSame(1, $this->queue->counts()['pending']);
         $this->queue->finish($this->queue->claim(), PingOutcome::Accepted);
         self::assertSame(0, $this->queue->counts()['pending']);
+    }
+
+    /**
+     * Two drains read the same due row; the first refuses it before the
+     * second leases it. The second must not send it again, nor reset its
+     * attempts when its own submission fails.
+     */
+    public function testARowSettledAfterAnotherClaimReadItIsNotLeasedAgain(): void
+    {
+        /** @var InterleavingConnection $connection */
+        $connection = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true, 'wrapperClass' => InterleavingConnection::class]);
+        $queue = new PingRepository($connection);
+        $queue->install();
+        $queue->push('https://example.test/item/1');
+
+        $first = new PingRepository($connection);
+        $connection->afterRead = static function () use ($first): void {
+            $first->finish($first->claim(), PingOutcome::Refused);
+        };
+
+        self::assertSame([], $queue->claim(), 'refused while this claim was reading it');
+        self::assertSame(['pending' => 0, 'failed' => 1], $queue->counts());
+    }
+
+    /** The same race with a retry: the row backs off and is not leased at once. */
+    public function testARowBackedOffAfterAnotherClaimReadItIsNotLeasedAgain(): void
+    {
+        /** @var InterleavingConnection $connection */
+        $connection = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true, 'wrapperClass' => InterleavingConnection::class]);
+        $queue = new PingRepository($connection);
+        $queue->install();
+        $queue->push('https://example.test/item/1');
+
+        $first = new PingRepository($connection);
+        $connection->afterRead = static function () use ($first): void {
+            $first->finish($first->claim(), PingOutcome::Retry);
+        };
+
+        self::assertSame([], $queue->claim());
+        self::assertSame(1, (int) $connection->fetchOne('SELECT attempts FROM dre_seo_ping'));
+    }
+
+    /** A drain that deletes the row between a push's collision and its update does not lose the push. */
+    public function testAPushRacingADrainIsKept(): void
+    {
+        /** @var InterleavingConnection $connection */
+        $connection = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true, 'wrapperClass' => InterleavingConnection::class]);
+        $queue = new PingRepository($connection);
+        $queue->install();
+        $queue->push('https://example.test/item/1');
+
+        $connection->onInsertConflict = static function () use ($queue): void {
+            $queue->finish($queue->claim(), PingOutcome::Accepted);
+        };
+        $queue->push('https://example.test/item/1');
+
+        self::assertSame(['pending' => 1, 'failed' => 0], $queue->counts(), 'the newer edit is still queued');
     }
 
     public function testHasDueIgnoresLeasedAndBackingOffUrls(): void

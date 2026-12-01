@@ -133,6 +133,17 @@ final class PingQueueTest extends TestCase
         $this->assertCount(1, $this->dispatcher->dispatched);
     }
 
+    /** While the cron drains, a save starts no job of its own: the first save of a sync drains nothing early. */
+    public function testACronDrainClosesTheSaveWindow(): void
+    {
+        $this->queue->recordDrain();
+        $this->assertSame($this->now, $this->settings->get('dre_seo_ping_last'));
+
+        $this->now += 300;
+        $this->queue->dispatchIfDue();
+        $this->assertSame([], $this->dispatcher->dispatched);
+    }
+
     public function testWindowReopensAfterTheInterval(): void
     {
         $this->settings->set('dre_seo_ping_last', $this->now - 900);

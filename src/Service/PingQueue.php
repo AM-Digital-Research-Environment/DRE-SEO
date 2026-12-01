@@ -108,6 +108,18 @@ final class PingQueue
     }
 
     /**
+     * Record that the cron drain ran, which closes the save-triggered
+     * dispatch window: while the cron runs every five minutes, a save never
+     * starts a job of its own. Otherwise the first save of a sync, finding the
+     * window open, would drain its first few URLs before enough had arrived
+     * for the bulk-change guard to recognise a sync.
+     */
+    public function recordDrain(): void
+    {
+        $this->settings->set(self::LAST_DISPATCH, $this->now());
+    }
+
+    /**
      * Settle a bulk change without sending it: when more URLs wait for their
      * first submission than {@see BULK_THRESHOLD}, acknowledge them all as
      * handled. URLs being retried, or re-queued after failing, were each

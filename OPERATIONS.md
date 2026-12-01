@@ -130,9 +130,12 @@ the dashboard's Regenerate and saving the static-page overrides clear the cache 
 
 The guard weighs what accumulated since the previous run, so it depends on the schedule:
 at five minutes it catches a sync that saves more than 200 public records in that time, and
-a slower one is sent like editing. Without the cron, the next run comes with a save at
-least 15 minutes after the last dispatch, and the first few URLs of a sync go out before
-the rest is skipped. A skipped URL is gone from the queue; edit the record again (or wait
+a slower one is sent like editing. Each cron run records itself as the last dispatch, so
+while the cron runs a save never starts a job of its own, and a sync's first save cannot
+drain its first URLs before the rest arrive. Without the cron, the next run comes with a
+save at least 15 minutes after the last dispatch, and the first few URLs of a sync go out
+before the rest is skipped. With pinging switched off, the script does nothing,
+`--retry-failed` included. A skipped URL is gone from the queue; edit the record again (or wait
 for the crawler to reach it through the sitemap) to have it pinged.
 
 ## Failed URLs

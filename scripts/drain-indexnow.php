@@ -33,13 +33,21 @@ $services = $application->getServiceManager();
 if (!$services->has(\DRESeo\Service\PingQueue::class)) {
     exit(0);
 }
+$queue = $services->get(\DRESeo\Service\PingQueue::class);
+// Switched off, without a valid key or under the staging switch, the outbox
+// is left as it is, failed URLs included.
+if (!$queue->isEnabled()) {
+    exit(0);
+}
 $repository = new \DRESeo\Service\PingRepository($services->get('Omeka\Connection'));
 if (in_array('--retry-failed', (array) ($_SERVER['argv'] ?? []), true)) {
     $repository->retryFailed();
 }
+// The cron is alive: saves leave the draining to it.
+$queue->recordDrain();
 // Dispatching records a job row even when there is nothing to send; at one
 // run every five minutes that is ~290 empty jobs a day in Admin → Jobs.
-if (!$services->get(\DRESeo\Service\PingQueue::class)->isEnabled() || !$repository->hasDue()) {
+if (!$repository->hasDue()) {
     exit(0);
 }
 $services->get('Omeka\Job\Dispatcher')->dispatch(

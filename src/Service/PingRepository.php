@@ -43,8 +43,7 @@ final class PingRepository implements PingOutboxInterface
     /** How long (seconds) a job holds the rows it leased. */
     private const LEASE = 600;
 
-    /** The most rows one claim leases. */
-    /** One drain's batch, which is also the bulk threshold ({@see PingQueue::CAP}). */
+    /** The most rows one claim leases: one drain's batch, which is also the bulk threshold ({@see PingQueue::CAP}). */
     private const MAX_CLAIM = PingQueue::CAP;
 
     /**
@@ -82,17 +81,25 @@ final class PingRepository implements PingOutboxInterface
             return;
         }
         $id = hash('sha256', $url);
-        try {
-            $this->connection->insert(self::TABLE, ['id' => $id, 'url' => $url, 'version' => 1,
-                'token' => '', 'lease_until' => 0, 'available_at' => time(), 'attempts' => 0]);
-        } catch (UniqueConstraintViolationException $e) {
-            // Queued already: a fresh start for the newer edit, which also
-            // takes the row from under any lease of the older one.
-            $this->connection->executeStatement(
-                'UPDATE dre_seo_ping SET version = version + 1,
-                token = :token, lease_until = 0, available_at = :now, attempts = 0 WHERE id = :id',
-                ['token' => '', 'now' => time(), 'id' => $id]
-            );
+        // Twice at most: a drain may delete the row between a failed insert
+        // and the update, and then the insert succeeds.
+        for ($try = 0; $try < 2; $try++) {
+            try {
+                $this->connection->insert(self::TABLE, ['id' => $id, 'url' => $url, 'version' => 1,
+                    'token' => '', 'lease_until' => 0, 'available_at' => time(), 'attempts' => 0]);
+                return;
+            } catch (UniqueConstraintViolationException $e) {
+                // Queued already: a fresh start for the newer edit, which also
+                // takes the row from under any lease of the older one.
+                $updated = $this->connection->executeStatement(
+                    'UPDATE dre_seo_ping SET version = version + 1,
+                    token = :token, lease_until = 0, available_at = :now, attempts = 0 WHERE id = :id',
+                    ['token' => '', 'now' => time(), 'id' => $id]
+                );
+                if ($updated > 0) {
+                    return;
+                }
+            }
         }
     }
 
@@ -110,13 +117,17 @@ final class PingRepository implements PingOutboxInterface
         );
         $claimed = [];
         foreach ($rows as $row) {
-            // Leased only if no other job leased it, and no edit bumped it,
-            // since it was read.
+            // Leased only if no other job leased it, no edit bumped it and no
+            // job settled it since it was read, and only while it is still
+            // due: a row another job just refused or backed off is not sent
+            // again on the strength of the earlier read.
             $token = bin2hex(random_bytes(16));
             $changed = $this->connection->executeStatement(
-                'UPDATE dre_seo_ping SET token = :token,
-                lease_until = :lease WHERE id = :id AND version = :version AND lease_until <= :now',
-                ['token' => $token, 'lease' => $now + self::LEASE, 'id' => $row['id'], 'version' => $row['version'], 'now' => $now]
+                'UPDATE dre_seo_ping SET token = :token, lease_until = :lease
+                WHERE id = :id AND version = :version AND lease_until <= :now
+                AND available_at <= :now AND attempts < :cap',
+                ['token' => $token, 'lease' => $now + self::LEASE, 'id' => $row['id'], 'version' => $row['version'],
+                    'now' => $now, 'cap' => self::MAX_ATTEMPTS]
             );
             if ($changed === 1) {
                 $row['token'] = $token;
@@ -149,7 +160,9 @@ final class PingRepository implements PingOutboxInterface
     /**
      * Every write is conditioned on the lease's token and the row's version,
      * so a URL edited again while its batch was in flight keeps the newer
-     * edit's fresh state whatever the outcome of the older submission.
+     * edit's fresh state whatever the outcome of the older submission. A
+     * settled row takes a new version, so a claim that read it before it was
+     * settled cannot lease it.
      *
      * @param array<int,array<string,mixed>> $rows
      */
@@ -165,7 +178,7 @@ final class PingRepository implements PingOutboxInterface
             $attempts = $outcome === PingOutcome::Refused
                 ? self::MAX_ATTEMPTS
                 : (int) $row['attempts'] + 1;
-            $this->connection->update(self::TABLE, ['token' => '', 'lease_until' => 0,
+            $this->connection->update(self::TABLE, ['token' => '', 'lease_until' => 0, 'version' => (int) $row['version'] + 1,
                 'attempts' => $attempts, 'available_at' => $now + 60 * (2 ** $attempts)], $where);
         }
     }
