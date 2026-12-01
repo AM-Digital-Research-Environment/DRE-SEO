@@ -28,7 +28,7 @@ step, the IndexNow cron — are in [OPERATIONS.md](OPERATIONS.md).
 |---|---|
 | **Meta tags** | `<title>`, `<meta name="description">`, canonical link on every public page. |
 | **Open Graph / Twitter** | `og:title/description/image/type/url/site_name/locale` + `twitter:card/title/description/image/site` so shared links render a rich preview. |
-| **schema.org JSON-LD** | Per-resource structured data typed from the resource template (Person, Place, Organization, ResearchProject, DefinedTerm, Periodical, CreativeWork, Dataset, scholarly types …), with allowlisted authority IRIs as `sameAs`; every linked record typed as its own page types it. `WebSite` on the home page, the catalogue as a `Dataset` on its landing page (the *Linked open data* page), `CollectionPage` on item-set pages and `BreadcrumbList` on resource and item-set pages (home › landing page › record, a research item under its project; the theme shows the same trail through the `dreBreadcrumb()` view helper — see [Breadcrumb and project pages](#breadcrumb-and-project-pages)). With [DRE Linked Data](https://github.com/AM-Digital-Research-Environment/DRE-LinkedData), every record node takes its permanent `/resource/{id}` URI as `@id`. |
+| **schema.org JSON-LD** | Per-resource structured data typed from the resource template (Person, Place, Organization, ResearchProject, DefinedTerm, Periodical, CreativeWork, Dataset, scholarly types …), with allowlisted authority IRIs as `sameAs`; every linked record typed as its own page types it (an authority-template record by its role). `WebSite` on the home page, the catalogue as a `Dataset` on its landing page (the *Linked open data* page), `CollectionPage` on item-set pages and `BreadcrumbList` on resource and item-set pages (home › landing page › record, a research item under its project; the theme shows the same trail through the `dreBreadcrumb()` view helper — see [Breadcrumb and project pages](#breadcrumb-and-project-pages)). With [DRE Linked Data](https://github.com/AM-Digital-Research-Environment/DRE-LinkedData), every record node takes its permanent `/resource/{id}` URI as `@id`. |
 | **Citations** | "Cite this record" on every record page — Chicago, APA, MLA and BibTeX/RIS/CSL-JSON/plain-text downloads for works, and an entry citation ("Person record. AMIRA. Last modified …") for authority records. |
 | **FAIR Signposting** | `cite-as`, `describedby`, `type`, `author`, `license`, `item` and `collection` links on item, item-set and media pages, as `<link>` elements and as an HTTP `Link` header, for FAIR assessors such as F-UJI. |
 | **Citation metadata (Zotero)** | Highwire Press `citation_*` tags for scholarly papers (articles, chapters, books, theses, reports … with an author) and Dublin Core `DC.*` for every record, so the **Zotero Connector**, Google Scholar, Mendeley and other reference managers capture each record as a properly-typed reference, and Scholar indexes only papers. |
@@ -188,7 +188,9 @@ share one identity contract:
   affiliations, funders, members, places, subjects) carry their own resource URIs as `@id`,
   and subject headings that are records of their own are listed under `about`. Each linked
   node is typed as its own page types it — a research item's project is a
-  `ResearchProject`, not a `CreativeWork`. `keywords` keeps every subject as text.
+  `ResearchProject`, not a `CreativeWork` — except a record on the authority template (6), which
+  takes the type its role implies: a podcast's series is a `PodcastSeries` and a sponsor an
+  `Organization`, never a `DefinedTerm`. `keywords` keeps every subject as text.
   `sameAs` is DRE Linked Data's list of canonical identity IRIs (0.3.0+); without it, the
   same list built here by the same rules, so `sameAs` does not change when that module is
   switched on: each URI value of `dcterms:identifier` that matches one of the authorities in

@@ -12,6 +12,8 @@ GitHub release and shipped no installable asset.
 ### Fixed
 
 - **Edited volumes carry Highwire tags.** A book, chapter or report that names editors but no author (63 of AMIRA's 109 books) now gets its `citation_*` tags, so Zotero and Google Scholar capture its editors, ISBN, DOI and PDF; its editors also appear as `DC.contributor`.
+- **No `DefinedTerm` where schema.org expects a series, an organisation or a funder.** AMIRA keeps podcast series, YouTube playlists, the Cluster Chronicles series, partner categories and sponsors on the authority template; a link to one now takes the type its role implies (`PodcastSeries`, `Organization`, `CreativeWork`) instead of the record's own `DefinedTerm`. Subjects stay terms.
+- **A work's linked publisher and a thesis's degree grantor keep their `@id` and `url`** in JSON-LD, as every other linked record does.
 
 ## [1.2.0] - 2026-12-01
 

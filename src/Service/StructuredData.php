@@ -31,7 +31,8 @@ use Omeka\Api\Representation\ValueRepresentation;
  * resource URI as `@id`, so a harvester reading the page and a Linked Data
  * client dereferencing the URI see one identity. `url` stays the record page.
  * A linked record is typed as its own page types it (a research item's project
- * is a ResearchProject, not a CreativeWork), whatever role it plays here.
+ * is a ResearchProject, not a CreativeWork), whatever role it plays here,
+ * unless its page is a DefinedTerm ({@see linkedType()}).
  *
  * forResource() is the entry point for a record page. The BreadcrumbList is
  * {@see BreadcrumbTrail}'s trail, the one dreBreadcrumb() shows; the
@@ -449,14 +450,15 @@ class StructuredData
             $this->containment($data, $type, $partOf, $resource, $isbn);
         }
 
-        $publisher = $this->firstLabel($resource, 'dcterms:publisher');
-        if ($publisher !== null) {
-            $data['publisher'] = ['@type' => 'Organization', 'name' => $publisher];
+        // A linked publisher or degree grantor keeps its resource URI and page.
+        $publisher = $this->firstLink($resource, 'dcterms:publisher', $site, 'Organization');
+        if ($publisher) {
+            $data['publisher'] = $publisher;
         }
         if ($type === 'Thesis') {
-            $grantor = $this->firstLabel($resource, 'marcrel:dgg');
-            if ($grantor !== null) {
-                $data['sourceOrganization'] = ['@type' => 'Organization', 'name' => $grantor];
+            $grantor = $this->firstLink($resource, 'marcrel:dgg', $site, 'Organization');
+            if ($grantor) {
+                $data['sourceOrganization'] = $grantor;
             }
         }
         $funders = $this->links($resource, ['frapo:isFundedBy'], $site, 'Organization');
@@ -516,8 +518,11 @@ class StructuredData
         AbstractResourceEntityRepresentation $resource,
         ?string $isbn
     ): void {
+        // A container on the authority template (a podcast series, a playlist)
+        // is typed by its role, as linkedType() does for every other link.
+        $mapped = $partOf['@type'] ?? null;
         $node = static fn (string $roleType, array $extra = []): array => array_filter(
-            ['@type' => $partOf['@type'] ?? $roleType] + $partOf + $extra,
+            ['@type' => $mapped === null || $mapped === 'DefinedTerm' ? $roleType : $mapped] + $partOf + $extra,
             static fn ($value) => $value !== null && $value !== ''
         );
 
@@ -784,9 +789,8 @@ class StructuredData
             } catch (\Throwable $e) {
                 // ignore
             }
-            $linkedType = $this->mappedType($linked) ?? $roleType;
             return array_filter([
-                '@type' => $linkedType,
+                '@type' => $roleType !== null ? $this->linkedType($linked, $roleType) : $this->mappedType($linked),
                 '@id'   => $this->identity?->uri($linked),
                 'name'  => (string) $linked->displayTitle(),
                 'url'   => $url,
@@ -798,11 +802,17 @@ class StructuredData
 
     /**
      * The type a linked record is given: the type its own page declares, when
-     * its template is mapped, else the type the role implies.
+     * its template is mapped, else the type the role implies. A vocabulary
+     * term is the exception: AMIRA keeps podcast series, playlists, partner
+     * categories and sponsors on the authority template, and schema.org gives
+     * a DefinedTerm no place as a series, a parent organisation or a funder,
+     * so the role's type wins there.
      */
     private function linkedType(AbstractResourceEntityRepresentation $linked, string $roleType): string
     {
-        return $this->mappedType($linked) ?? $roleType;
+        $mapped = $this->mappedType($linked);
+
+        return $mapped === null || ($mapped === 'DefinedTerm' && $roleType !== 'DefinedTerm') ? $roleType : $mapped;
     }
 
     /** The @type the template map gives a record, or null when its template is not mapped. */

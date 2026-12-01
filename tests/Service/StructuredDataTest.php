@@ -374,6 +374,53 @@ final class StructuredDataTest extends TestCase
         $this->assertSame('Book', $builder->forResource($literal, new SiteRepresentation(), null, null)['isPartOf']['@type'], 'a name alone takes its role type');
     }
 
+    public function testARecordOnTheAuthorityTemplateTakesItsRoleTypeNotDefinedTerm(): void
+    {
+        // AMIRA keeps podcast series, playlists, partner categories and
+        // sponsors on template 6, whose own page is a DefinedTerm.
+        $config = require __DIR__ . '/../../config/module.config.php';
+        $builder = new StructuredData($config['dre_seo']['structured_data']['template_types']);
+        $term = static fn (string $title): Resource => new Resource($title, 6);
+        $site = new SiteRepresentation();
+
+        $episode = new ItemRepresentation('Episode 1', 21, null, [
+            'dcterms:isPartOf' => [new Value(resource: $term('Cluster Conversations'))],
+        ]);
+        $this->assertSame('PodcastSeries', $builder->forResource($episode, $site, null, null)['partOfSeries']['@type']);
+
+        $chronicle = new ItemRepresentation('A poem', 34, null, [
+            'dcterms:isPartOf' => [new Value(resource: $term('Cluster Chronicles'))],
+        ]);
+        $this->assertSame('CreativeWork', $builder->forResource($chronicle, $site, null, null)['isPartOf']['@type']);
+
+        $partner = new ItemRepresentation('A university', 2, null, [
+            'dcterms:isPartOf' => [new Value(resource: $term('Cluster partner'))],
+            'frapo:isFundedBy' => [new Value(resource: $term('A sponsor'))],
+        ]);
+        $data = $builder->forResource($partner, $site, null, null);
+        $this->assertSame('Organization', $data['parentOrganization']['@type']);
+        $this->assertSame('Organization', $data['funder'][0]['@type']);
+    }
+
+    public function testALinkedPublisherAndDegreeGrantorKeepTheirIdentity(): void
+    {
+        $config = require __DIR__ . '/../../config/module.config.php';
+        $builder = new StructuredData($config['dre_seo']['structured_data']['template_types']);
+        $press = new Resource('Brill', 2, publicUrl: 'https://example.test/s/amira/item/7');
+        $university = new Resource('Universität Bayreuth', 2, publicUrl: 'https://example.test/s/amira/item/8');
+        $thesis = new ItemRepresentation('A thesis', 16, null, [
+            'dcterms:publisher' => [new Value(resource: $press)],
+            'marcrel:dgg' => [new Value(resource: $university)],
+        ]);
+
+        $data = $builder->forResource($thesis, new SiteRepresentation(), null, null);
+
+        $this->assertSame(['@type' => 'Organization', 'name' => 'Brill', 'url' => 'https://example.test/s/amira/item/7'], $data['publisher']);
+        $this->assertSame('https://example.test/s/amira/item/8', $data['sourceOrganization']['url']);
+        $book = new ItemRepresentation('A book', 15, null, ['dcterms:publisher' => [new Value('Some Press')]]);
+        $this->assertSame(['@type' => 'Organization', 'name' => 'Some Press'], $builder->forResource($book, new SiteRepresentation(), null, null)['publisher']);
+    }
+
     public function testDatesAreISO8601AndAVideoFallsBackToItsCreationDateForUploadDate(): void
     {
         $builder = new StructuredData([22 => 'VideoObject', 15 => 'Book']);
