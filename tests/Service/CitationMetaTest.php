@@ -227,6 +227,23 @@ final class CitationMetaTest extends TestCase
         $this->assertSame(['Example, Ada'], self::tagValues($tags, 'citation_author'));
     }
 
+    public function testAnEditedVolumeIsAPaperThatNamesItsEditors(): void
+    {
+        $book = new ItemRepresentation('Transoceanic Imaginaries', 15, 'Book', [
+            'dcterms:title' => [new ValueRepresentation('Transoceanic Imaginaries')],
+            'bibo:editorList' => [new ValueRepresentation('Example, Ada'), new ValueRepresentation('Sample, Ben')],
+            'bibo:isbn13' => [new ValueRepresentation('9783110000000')],
+        ]);
+
+        $tags = self::citationMetaService()->tags($book, null);
+
+        $this->assertSame(['Transoceanic Imaginaries'], self::tagValues($tags, 'citation_title'));
+        $this->assertSame([], self::tagValues($tags, 'citation_author'));
+        $this->assertSame(['Example, Ada', 'Sample, Ben'], self::tagValues($tags, 'citation_editor'));
+        $this->assertSame([], self::tagValues($tags, 'DC.creator'), 'editors are not authors');
+        $this->assertSame(['Example, Ada', 'Sample, Ben'], self::tagValues($tags, 'DC.contributor'));
+    }
+
     public function testTheLanguageIsABCP47TagForScholarAndDublinCore(): void
     {
         $german = new ItemRepresentation('German', 6, null, ['dcterms:alternative' => [new ValueRepresentation('deu')]]);

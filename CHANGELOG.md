@@ -9,6 +9,10 @@ GitHub release and shipped no installable asset.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Edited volumes carry Highwire tags.** A book, chapter or report that names editors but no author (63 of AMIRA's 109 books) now gets its `citation_*` tags, so Zotero and Google Scholar capture its editors, ISBN, DOI and PDF; its editors also appear as `DC.contributor`.
+
 ## [1.2.0] - 2026-12-01
 
 ### Added

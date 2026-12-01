@@ -19,7 +19,8 @@ use Omeka\Api\Representation\ItemRepresentation;
  *     — the richest signal and what drives Zotero's item-type detection and
  *     Google Scholar's indexing. Emitted for scholarly literature only — an
  *     article, conference paper, chapter, book, thesis or report
- *     ({@see CitationKind::isScholarly()}) that names at least one author, on
+ *     ({@see CitationKind::isScholarly()}) that names at least one author or
+ *     editor (most AMIRA books are edited volumes), on
  *     a template not listed in `dre_seo.citation.highwire_excluded_templates`
  *     (journal issues, series editorships). Google Scholar takes any page with
  *     citation_title for a paper, and drops a paper with no author.
@@ -91,7 +92,7 @@ class CitationMeta
     private function isScholarlyPaper(CitationRecord $record, ItemRepresentation $item): bool
     {
         return $record->kind->isScholarly()
-            && $record->authors !== []
+            && ($record->authors !== [] || $record->editors !== [])
             && !in_array(CitationKindMap::templateId($item), array_map('intval', $this->highwireExcluded), true);
     }
 
@@ -204,6 +205,14 @@ class CitationMeta
             : $this->people($resource, $kind->authorTerms());
         foreach ($creators as $creator) {
             $add('DC.creator', $creator);
+        }
+        // An edited volume names no author: its editors are who is responsible
+        // for it. DC.contributor, not DC.creator, so they are never read as
+        // authors; Zotero ignores both once citation_editor names them.
+        if ($work !== null && $work->authors === []) {
+            foreach ($work->editors as $editor) {
+                $add('DC.contributor', $editor->literal);
+            }
         }
         // W3CDTF, as precise as stored, from the raw value rather than the
         // value's string form, which is whatever its data type and any

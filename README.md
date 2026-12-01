@@ -340,22 +340,23 @@ each item/publication page also emits embedded bibliographic `<meta>` tags — t
 vocabularies Zotero's *Embedded Metadata* translator reads:
 
 * **Highwire Press** (`citation_title`, repeated `citation_author`, `citation_publication_date`,
-  `citation_journal_title` / `citation_inbook_title` / `citation_conference_title`,
+  repeated `citation_editor`, `citation_journal_title` / `citation_inbook_title` / `citation_conference_title`,
   `citation_volume`, `citation_issue`, `citation_firstpage`/`citation_lastpage`,
   `citation_doi`, `citation_isbn`, `citation_issn`, `citation_publisher`, `citation_language`
   (a BCP 47 tag), `citation_keywords`, `citation_abstract`, `citation_pdf_url`,
   `citation_public_url`) — for **scholarly papers only**: an article, conference paper,
-  chapter, book, thesis or report / working paper / preprint that names at least one author.
+  chapter, book, thesis or report / working paper / preprint that names at least one author
+  or editor (an edited volume names only editors).
   Google Scholar takes any page with `citation_title` for a paper, so research items,
   podcasts, videos, datasets, posts, journal issues and series editorships
   (`dre_seo.citation.highwire_excluded_templates`: 17, 29) and authority records carry none.
   The tag set is chosen per kind so Zotero infers the right **item type** (journal article,
   book section, book, conference paper, thesis, report).
-* **Dublin Core** (`DC.title`, `DC.creator`, `DC.date`, `DC.publisher`, `DC.type`,
+* **Dublin Core** (`DC.title`, `DC.creator`, `DC.contributor`, `DC.date`, `DC.publisher`, `DC.type`,
   `DC.language`, `DC.identifier`, `DC.subject`, `DC.description`) — emitted for **every**
   resource, including person/place/organisation pages. `DC.identifier` is the persistent
   identifier (above); a work's `DC.creator` is its citation authors (a podcast's host, a
-  video's speakers).
+  video's speakers); a work with no author names its editors in `DC.contributor`.
 
 The Highwire item-type mapping lives in `dre_seo.citation.template_kinds`
 (`config/instance.config.php`) and is overridable. The thesis templates (doctoral 16,
