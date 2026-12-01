@@ -620,13 +620,28 @@ final class StructuredDataTest extends TestCase
             return true;
         }, E_DEPRECATED);
         try {
-            $type = (new StructuredData([22 => 'VideoObject'], 'CreativeWork'))
-                ->typeFor(new MediaRepresentation('Scan 1'));
+            $builder = new StructuredData([22 => 'VideoObject'], 'CreativeWork');
+            $type = $builder->typeFor(new ItemRepresentation('An item'));
+            $mediaType = $builder->typeFor(new MediaRepresentation('Scan 1'));
         } finally {
             restore_error_handler();
         }
 
         $this->assertSame('CreativeWork', $type);
+        $this->assertSame('MediaObject', $mediaType, 'a media page is a MediaObject, as its Signposting says');
         $this->assertSame([], $deprecations);
+    }
+
+    /** A media titled with its source URL is named by its item, as the page title is. */
+    public function testAMediaIsAMediaObjectNamedByItsItemWhenTitledWithAURL(): void
+    {
+        $item = new ItemRepresentation('Africa*n Relations');
+        $media = new MediaRepresentation('https://epub.uni-bayreuth.de/id/eprint/7499/1/BASO.pdf');
+        $media->parent = $item;
+
+        $data = (new StructuredData([]))->forResource($media, new SiteRepresentation(), null, null);
+
+        $this->assertSame('MediaObject', $data['@type']);
+        $this->assertSame('Africa*n Relations', $data['name']);
     }
 }

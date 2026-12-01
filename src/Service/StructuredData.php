@@ -7,6 +7,7 @@ use DRESeo\Service\Citation\Creator;
 use DRESeo\Service\Concern\ResourceValueReader;
 use Laminas\View\Renderer\PhpRenderer;
 use Omeka\Api\Representation\AbstractResourceEntityRepresentation;
+use Omeka\Api\Representation\MediaRepresentation;
 use Omeka\Api\Representation\SiteRepresentation;
 use Omeka\Api\Representation\ValueRepresentation;
 
@@ -107,7 +108,9 @@ class StructuredData
             '@context' => 'https://schema.org',
             '@id'      => $this->identity?->uri($resource),
             '@type'    => $type,
-            'name'     => (string) $resource->displayTitle(),
+            // A media titled with its source URL is named by its item, as
+            // the page title is.
+            'name'     => $this->resourceTitle($resource),
         ], static fn ($value) => $value !== null);
         if ($canonical) {
             $data['url'] = $canonical;
@@ -183,11 +186,22 @@ class StructuredData
     /**
      * The schema.org @type a resource is published as, from its template. A
      * record without one (a media, as a rule) never looks the map up: PHP 8.5
-     * deprecates null as an array key.
+     * deprecates null as an array key. A media page is a MediaObject, as its
+     * Signposting `type` link says.
      */
     public function typeFor(AbstractResourceEntityRepresentation $resource): string
     {
-        return $this->mappedType($resource) ?? $this->defaultType;
+        return $this->mappedType($resource)
+            ?? ($resource instanceof MediaRepresentation ? 'MediaObject' : $this->defaultType);
+    }
+
+    /**
+     * Whether the record describes a thing (a person, a project, a term …)
+     * rather than a work: it takes no authors, here or in Signposting.
+     */
+    public function isEntity(AbstractResourceEntityRepresentation $resource): bool
+    {
+        return in_array($this->typeFor($resource), self::ENTITY_TYPES, true);
     }
 
     /**

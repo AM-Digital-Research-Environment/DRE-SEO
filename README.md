@@ -201,17 +201,20 @@ share one identity contract:
   Handle System does not resolve. The table is a byte-identical copy of DRE Linked Data's,
   and a test in each repository pins both copies and a shared table of cases
   (`tests/Fixture/identity-links.json`) by hash: change it there first, then copy it here.
-* **Signposting.** `describedby` points at the module's Turtle, N-Triples and JSON-LD
-  documents instead of Omeka's `/api/items/{id}`. The CSL-JSON, BibTeX and RIS entries stay
-  on item pages. `author` links each linked author by ORCID iD, else by resource URI.
-  Item-set landing pages and media pages are signposted too; a media page adds
-  `collection`, pointing at its item.
+* **Signposting.** `describedby` points at the module's Turtle, N-Triples, JSON-LD and
+  RDF/XML documents instead of Omeka's `/api/items/{id}`. The CSL-JSON, BibTeX and RIS entries
+  stay on item pages. `author` links each linked author of a work by ORCID iD, else by
+  resource URI; a project, section or other authority record has none (its `dcterms:creator`
+  names its principal investigators). Item-set landing pages and media pages are signposted
+  too; a media page adds `collection`, pointing at its item, and is a `MediaObject` in its
+  JSON-LD as in its `type` link, named by its item when its own title is its file's URL.
 * **HTTP `Link` header.** The same Signposting set is sent as a `Link` header too, per FAIR
   Signposting level 1, because many harvesters read headers only. It is sent with or
   without DRE Linked Data, once per page (from the layout listener), beside any `Link`
   header another module sets, and capped at 2 KB: nginx answers 502 when a FastCGI
   response's headers overflow its default 4 KB buffer, so links that do not fit stay in
-  the head only, in their order (`cite-as` first).
+  the head only, in their order (`cite-as` first, then the descriptions and types, `license`
+  and `collection`, and the variable-length `author` and `item` lists last).
 * **Dataset.** When DRE Linked Data describes its dataset (`dreLinkedData()->dataset()`,
   0.3.0+), its landing page carries it as a schema.org `Dataset` for Google Dataset Search.
   The landing page is the page with the *Linked open data* block, which DRE Linked Data

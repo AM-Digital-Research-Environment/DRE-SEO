@@ -100,12 +100,8 @@ final class Signposting
         $links[] = ['rel' => 'type', 'href' => 'https://schema.org/' . $this->schemaType($resource)];
         $links[] = ['rel' => 'type', 'href' => 'https://schema.org/AboutPage'];
 
-        if ($resource instanceof ItemRepresentation) {
-            foreach ($this->authors($resource) as $author) {
-                $links[] = ['rel' => 'author', 'href' => $author];
-            }
-        }
-
+        // The single links come before the lists, so a long author list is
+        // what the Link header's budget leaves out, never the licence.
         // rel=license must point at the licence itself: a licence known only
         // by its name gets no link.
         $licence = Licence::of($resource);
@@ -113,12 +109,21 @@ final class Signposting
             $links[] = ['rel' => 'license', 'href' => $licence->url];
         }
 
-        foreach ($this->files($resource) as $file) {
-            $links[] = ['rel' => 'item', 'href' => $file['url'], 'type' => $file['type']];
-        }
-
         if ($resource instanceof MediaRepresentation && $collection !== null && $collection !== '') {
             $links[] = ['rel' => 'collection', 'href' => $collection];
+        }
+
+        // A work's authors. A project's or a section's dcterms:creator names
+        // its principal investigators, who are not the page's authors: the
+        // JSON-LD and the citation name none for such a record either.
+        if ($resource instanceof ItemRepresentation && !$this->structuredData->isEntity($resource)) {
+            foreach ($this->authors($resource) as $author) {
+                $links[] = ['rel' => 'author', 'href' => $author];
+            }
+        }
+
+        foreach ($this->files($resource) as $file) {
+            $links[] = ['rel' => 'item', 'href' => $file['url'], 'type' => $file['type']];
         }
 
         return $links;

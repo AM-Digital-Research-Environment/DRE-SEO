@@ -313,6 +313,31 @@ final class LinkedDataIdentityTest extends TestCase
         );
     }
 
+    /**
+     * A project's dcterms:creator names its principal investigators, who are
+     * not the page's authors; and a long author list cannot push the licence
+     * out of the Link header, which takes links in order.
+     */
+    public function testAProjectHasNoAuthorsAndTheLicenceComesBeforeTheAuthorList(): void
+    {
+        $identity = self::linkedDataIdentity();
+        $signposting = new Signposting(new StructuredData([5 => 'ResearchProject', 15 => 'Book', 4 => 'Person'], 'CreativeWork', null, $identity), $identity);
+        $pi = new Resource('Example, Ada', 4, 'Person', [
+            'dcterms:identifier' => [new Value(uriValue: 'https://orcid.org/0000-0001-8281-5497')],
+        ], idValue: 202);
+        $project = new Item('A project', 5, 'Project', ['dcterms:creator' => [new Value(resource: $pi)]], idValue: 1759);
+
+        $links = $signposting->links($project, 'https://example.test/s/amira/item/1759', null);
+        $this->assertSame([], array_values(array_filter($links, static fn (array $l) => $l['rel'] === 'author')));
+
+        $book = new Item('A book', 15, 'Book', [
+            'bibo:authorList' => [new Value(resource: $pi)],
+            'dcterms:license' => [new Value(resource: new Resource('CC-BY-4.0', 6))],
+        ], idValue: 200);
+        $rels = array_column($signposting->links($book, 'https://example.test/s/amira/item/200', null), 'rel');
+        $this->assertLessThan(array_search('author', $rels, true), array_search('license', $rels, true));
+    }
+
     public function testSignpostingLinksALicenceOnlyWhenItResolvesToAURL(): void
     {
         $signposting = new Signposting(new StructuredData([20 => 'Dataset']), new LinkedDataIdentity());

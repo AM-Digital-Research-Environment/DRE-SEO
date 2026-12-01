@@ -227,6 +227,16 @@ final class CitationMetaTest extends TestCase
         $this->assertSame(['Example, Ada'], self::tagValues($tags, 'citation_author'));
     }
 
+    public function testAProjectNamesNoCreatorItsPrincipalInvestigatorsAreNotItsAuthors(): void
+    {
+        $project = new ItemRepresentation('A project', 5, 'Project', [
+            'dcterms:title' => [new ValueRepresentation('A project')],
+            'dcterms:creator' => [new ValueRepresentation('', new ItemRepresentation('Example, Ada', 4))],
+        ]);
+
+        $this->assertSame([], self::tagValues(self::citationMetaService()->tags($project, null), 'DC.creator'));
+    }
+
     public function testAnEditedVolumeIsAPaperThatNamesItsEditors(): void
     {
         $book = new ItemRepresentation('Transoceanic Imaginaries', 15, 'Book', [

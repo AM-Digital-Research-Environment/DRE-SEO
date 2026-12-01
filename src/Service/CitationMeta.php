@@ -200,9 +200,13 @@ class CitationMeta
         $add('DC.title', $this->firstString($resource, ['dcterms:title']));
         // A work's creators are its citation authors — a podcast's host, a
         // video's speakers — so a page with no Highwire tags still names them.
-        $creators = $work !== null
-            ? array_map(static fn ($creator): string => $creator->literal, $work->authors)
-            : $this->people($resource, $kind->authorTerms());
+        // An authority record has no creator: a project's dcterms:creator
+        // names its principal investigators.
+        $creators = match (true) {
+            $work !== null => array_map(static fn ($creator): string => $creator->literal, $work->authors),
+            $resource instanceof ItemRepresentation && $kind->isAuthorityRecord() => [],
+            default => $this->people($resource, $kind->authorTerms()),
+        };
         foreach ($creators as $creator) {
             $add('DC.creator', $creator);
         }

@@ -478,26 +478,6 @@ class HeadMetadata
     }
 
     /**
-     * The page title. A media record is often titled with its source URL
-     * ("https://epub.uni-bayreuth.de/…/file.pdf"); its item's title says more.
-     */
-    private function resourceTitle(AbstractResourceEntityRepresentation $resource): string
-    {
-        $title = trim((string) $resource->displayTitle());
-        if (
-            $resource instanceof MediaRepresentation
-            && ($title === '' || preg_match('#\Ahttps?://#i', $title))
-        ) {
-            try {
-                return trim((string) $resource->item()->displayTitle()) ?: $title;
-            } catch (\Throwable $e) {
-                return $title;
-            }
-        }
-        return $title;
-    }
-
-    /**
      * Open Graph type: a person's page is a profile, a book a book, a video a
      * video; any other work is an article, and a descriptive record, an item
      * set or a media page is a website.
