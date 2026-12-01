@@ -9,6 +9,8 @@ GitHub release and shipped no installable asset.
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-01
+
 ### Fixed
 
 - **Edited volumes carry Highwire tags.** A book, chapter or report that names editors but no author (63 of AMIRA's 109 books) now gets its `citation_*` tags, so Zotero and Google Scholar capture its editors, ISBN, DOI and PDF; its editors also appear as `DC.contributor`.
@@ -908,7 +910,8 @@ falls back to the 0.12 behaviour without it, and works with its 0.2.0 helper.
 Injection uses Omeka's head placeholder helpers via `view.show` / `view.layout` listeners —
 no theme edits, no third-party Composer dependencies, no database tables.
 
-[Unreleased]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.1.2...v1.2.0
 [1.1.2]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.1.0...v1.1.1
