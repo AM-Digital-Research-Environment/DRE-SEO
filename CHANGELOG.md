@@ -9,6 +9,10 @@ GitHub release and shipped no installable asset.
 
 ## [Unreleased]
 
+### Added
+
+- **OpenAlex in `sameAs`.** OpenAlex work (`W…`) and author (`A…`) ids, which the publication and person syncs now copy from Wikidata into `dcterms:identifier`, join a record's JSON-LD `sameAs` as `https://openalex.org/…`, whether DRE Linked Data supplies the list or this module builds it. `config/identity-authorities.php` and the shared cases are DRE Linked Data's new copies, both pins updated.
+
 ## [1.1.2] - 2026-11-30
 
 ### Fixed

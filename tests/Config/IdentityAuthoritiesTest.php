@@ -23,12 +23,12 @@ final class IdentityAuthoritiesTest extends TestCase
     public function testTheTableAndTheCasesAreDreLinkedDatasByteForByte(): void
     {
         $this->assertSame(
-            'e29e37c8381076a8deaa14aac62d25acdc99b2753c97b7c6ed7c6581974ecb5f',
+            'cce97699557cf971b5809940b5eb86e9ff6229d2ae995f36f7097e19c8bcab99',
             hash_file('sha256', self::TABLE),
             'config/identity-authorities.php must be DRE Linked Data\'s copy'
         );
         $this->assertSame(
-            'e17eec50b0c358fb9fd4ab5a3d334077ea3e77960d66e9d0acbc16eca0c6300f',
+            'f85ffb1622da5292f958cf86a82d767dd8f1ce09b5dc59fff05184d13a9abb0d',
             hash_file('sha256', self::CASES),
             'tests/Fixture/identity-links.json must be DRE Linked Data\'s copy'
         );
@@ -38,7 +38,7 @@ final class IdentityAuthoritiesTest extends TestCase
     {
         $table = require self::TABLE;
         $this->assertSame(
-            ['wikidata', 'loc', 'gnd', 'viaf', 'orcid', 'isni', 'ror', 'geonames'],
+            ['wikidata', 'loc', 'gnd', 'viaf', 'orcid', 'isni', 'ror', 'geonames', 'openalex'],
             array_keys($table)
         );
         foreach ($table as $name => $authority) {

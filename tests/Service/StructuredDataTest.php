@@ -318,6 +318,7 @@ final class StructuredDataTest extends TestCase
                 new Value(uriValue: 'https://doi.org/10.1017/S0021853721000372'),
                 new Value(uriValue: 'https://www.youtube.com/playlist?list=PL123'),
                 new Value(uriValue: 'https://isni.org/isni/000000012146438X'),
+                new Value('OpenAlex A5078178580', uriValue: 'https://openalex.org/authors/A5078178580'),
             ],
             'bibo:doi' => [new Value('10.1000/abc#def', uriValue: 'https://doi.org/10.1000/abc%23def')],
             'dre:rdspaceHandle' => [new Value('rdspace-ubt/295', uriValue: 'https://rdspace.uni-bayreuth.de/handle/rdspace-ubt/295')],
@@ -326,6 +327,7 @@ final class StructuredDataTest extends TestCase
             'http://www.wikidata.org/entity/Q1189283',
             'https://orcid.org/0000-0002-1694-233X',
             'https://isni.org/isni/000000012146438X',
+            'https://openalex.org/A5078178580',
             'https://doi.org/10.1000/abc%23def',
         ];
         $withHelper = new StructuredData([3 => 'Place'], identity: new LinkedDataIdentity(

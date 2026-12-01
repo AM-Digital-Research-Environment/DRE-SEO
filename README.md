@@ -193,7 +193,7 @@ share one identity contract:
   same list built here by the same rules, so `sameAs` does not change when that module is
   switched on: each URI value of `dcterms:identifier` that matches one of the authorities in
   `config/identity-authorities.php` (Wikidata as `http://www.wikidata.org/entity/Q…`, Library
-  of Congress, GND, VIAF, ORCID, ISNI, ROR and GeoNames), in its canonical form, and each
+  of Congress, GND, VIAF, ORCID, ISNI, ROR, GeoNames and OpenAlex), in its canonical form, and each
   `bibo:doi` as its `https://doi.org/…` IRI. Never a YouTube playlist or a GEPRIS page, a
   literal (a bare `Q42` included) or the RDSpace handle, whose `rdspace-ubt` prefix the
   Handle System does not resolve. The table is a byte-identical copy of DRE Linked Data's,
@@ -243,7 +243,7 @@ keyed by Omeka resource-template id:
 |---|---|
 | Organisation (2) | `Organization` (+ `sameAs` ← Wikidata) |
 | Location (3) | `Place` (+ numeric `geo`, `containedInPlace`, `sameAs` ← Wikidata) |
-| Persons (4) | `Person` (natural-order `name`, `givenName`/`familyName`, `affiliation`, `sameAs` ← GND, ORCID, VIAF, ISNI) |
+| Persons (4) | `Person` (natural-order `name`, `givenName`/`familyName`, `affiliation`, `sameAs` ← GND, ORCID, VIAF, ISNI, OpenAlex) |
 | Projects (5) | `ResearchProject` (+ `funder`, `parentOrganization`, `alternateName`) |
 | Authority Resource (6) | `DefinedTerm` in its vocabulary (`inDefinedTermSet` ← `dcterms:type`, `sameAs` ← LCSH / Wikidata) |
 | Research sections (7) | `ResearchProject` (+ `member`) |
