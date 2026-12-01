@@ -464,7 +464,7 @@ class StructuredData
                 '@type'      => 'PropertyValue',
                 'propertyID' => 'DOI',
                 'value'      => $doi,
-                'url'        => 'https://doi.org/' . $doi,
+                'url'        => IdentityAuthorities::doiIri($doi),
             ];
         }
         $isbn = $this->isbn($resource);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace DRESeo\Service\Citation;
 
 use DRESeo\Service\CitationKind;
+use DRESeo\Service\IdentityAuthorities;
 
 /**
  * A normalised, CSL-shaped citation for one DRE item — the single value every
@@ -201,7 +202,7 @@ final class CitationRecord
     public function link(): ?string
     {
         if ($this->doi !== null && $this->doi !== '') {
-            return 'https://doi.org/' . $this->doi;
+            return IdentityAuthorities::doiIri($this->doi) ?? 'https://doi.org/' . $this->doi;
         }
         return ($this->url ?? '') !== '' ? $this->url : null;
     }

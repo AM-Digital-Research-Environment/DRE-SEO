@@ -141,6 +141,39 @@ final class StructuredDataTest extends TestCase
         $this->assertSame(['Affiliations', 'Knowledges'], array_column($data['parentOrganization'], 'name'));
     }
 
+    /** An issued value naming no date gives way to the next date term. */
+    public function testANonDateIssuedValueFallsBackToTheRecordsDate(): void
+    {
+        $article = new ItemRepresentation('An article', 11, null, [
+            'dcterms:issued' => [new Value('n.d.')],
+            'dcterms:date' => [new Value('2024-05-01', rawValue: '2024-05-01')],
+        ]);
+
+        $data = (new StructuredData([11 => 'ScholarlyArticle']))->forResource($article, new SiteRepresentation(), null, null);
+
+        $this->assertSame('2024-05-01', $data['datePublished']);
+    }
+
+    /** A DOI is checked and linked by the rule sameAs uses; a value that is no DOI is none. */
+    public function testTheDoiIdentifierSharesTheSameAsRule(): void
+    {
+        $builder = new StructuredData([11 => 'ScholarlyArticle']);
+        $withDoi = static fn (string $doi): ItemRepresentation => new ItemRepresentation('An article', 11, null, [
+            'bibo:doi' => [new Value($doi)],
+        ]);
+
+        $data = $builder->forResource($withDoi('doi: 10.1000/a#b'), new SiteRepresentation(), null, null);
+        $this->assertSame('10.1000/a#b', $data['identifier']['value']);
+        $this->assertSame('https://doi.org/10.1000/a%23b', $data['identifier']['url'], 'a # is no fragment');
+        $this->assertContains('https://doi.org/10.1000/a%23b', $data['sameAs']);
+
+        $data = $builder->forResource($withDoi('https://doi.org/10.1000/xyz?utm_source=x'), new SiteRepresentation(), null, null);
+        $this->assertSame('10.1000/xyz', $data['identifier']['value'], 'a resolver URL loses its query');
+
+        $data = $builder->forResource($withDoi('not a DOI'), new SiteRepresentation(), null, null);
+        $this->assertArrayNotHasKey('identifier', $data);
+    }
+
     public function testASubjectHeadingIsADefinedTermInItsVocabulary(): void
     {
         $term = new Resource('Gender', 6, 'Authority file', [

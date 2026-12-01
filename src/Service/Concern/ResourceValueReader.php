@@ -200,7 +200,9 @@ trait ResourceValueReader
     /**
      * The bare DOI from bibo:doi (a doi.org URL or "doi:" prefix is normalised
      * down to the identifier). URI-typed values are read from their URI, so a
-     * value entered without a label still yields a DOI.
+     * value entered without a label still yields a DOI. A value that is no
+     * DOI is none: the same rule as the `sameAs` DOI IRI
+     * ({@see IdentityAuthorities::bareDoi()}), so the two never disagree.
      */
     private function doi(AbstractResourceEntityRepresentation $resource): ?string
     {
@@ -215,8 +217,7 @@ trait ResourceValueReader
         if ($doi === '') {
             return null;
         }
-        $doi = preg_replace('#^(https?://(dx\.)?doi\.org/|doi:)#i', '', $doi);
-        return ($doi ?? '') !== '' ? $doi : null;
+        return IdentityAuthorities::bareDoi($doi);
     }
 
     /** The first ISBN the record carries, as entered. */
@@ -382,8 +383,13 @@ trait ResourceValueReader
             if ($raw === '') {
                 continue;
             }
-            // One date: an interval gives only what its two ends share.
-            return IssuedDate::parse($raw)->asSingleDate()->iso();
+            // One date: an interval gives only what its two ends share. A
+            // value naming no date ("n.d.", "forthcoming") gives way to the
+            // next term.
+            $iso = IssuedDate::parse($raw)->asSingleDate()->iso();
+            if ($iso !== null) {
+                return $iso;
+            }
         }
         return null;
     }

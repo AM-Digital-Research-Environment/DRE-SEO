@@ -46,6 +46,19 @@ final class IdentityAuthorities
      */
     public static function doiIri(string $value): ?string
     {
+        $doi = self::bareDoi($value);
+        return $doi !== null
+            ? self::iri('https://doi.org/' . strtr($doi, ['%' => '%25', '#' => '%23', '?' => '%3F']))
+            : null;
+    }
+
+    /**
+     * The DOI itself (`10.1017/…`, percent-decoded) from any of the forms
+     * {@see doiIri()} reads, by the same rule; null when the value is no DOI.
+     * What a citation prints and exports, where doiIri() is what it links.
+     */
+    public static function bareDoi(string $value): ?string
+    {
         if (!preg_match('~^(?:(https?://(?:dx\.)?doi\.org/)|doi:\s*)?(10\.[0-9]{4,9}/\S+)$~i', trim($value), $match)) {
             return null;
         }
@@ -56,8 +69,7 @@ final class IdentityAuthorities
                 return null;
             }
         }
-        $doi = rawurldecode($encoded);
-        return self::iri('https://doi.org/' . strtr($doi, ['%' => '%25', '#' => '%23', '?' => '%3F']));
+        return rawurldecode($encoded);
     }
 
     /**
