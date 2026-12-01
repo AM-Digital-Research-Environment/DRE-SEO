@@ -14,6 +14,8 @@ GitHub release and shipped no installable asset.
 - **Edited volumes carry Highwire tags.** A book, chapter or report that names editors but no author (63 of AMIRA's 109 books) now gets its `citation_*` tags, so Zotero and Google Scholar capture its editors, ISBN, DOI and PDF; its editors also appear as `DC.contributor`.
 - **No `DefinedTerm` where schema.org expects a series, an organisation or a funder.** AMIRA keeps podcast series, YouTube playlists, the Cluster Chronicles series, partner categories and sponsors on the authority template; a link to one now takes the type its role implies (`PodcastSeries`, `Organization`, `CreativeWork`) instead of the record's own `DefinedTerm`. Subjects stay terms.
 - **A work's linked publisher and a thesis's degree grantor keep their `@id` and `url`** in JSON-LD, as every other linked record does.
+- **Artists and photographers are credited.** `marcrel:art` and `marcrel:pht` join the author terms after `marcrel:cre`, so a Cluster Chronicles image or a photograph in a research collection names its creator in the citations, the downloads, Dublin Core, JSON-LD and Signposting.
+- **A chapter names its book's series.** A chapter's `dre:series` (92 on AMIRA) is exported as BibTeX `series`, RIS `T3`, CSL-JSON `collection-title` and in the Chicago citation, with the book's number in it (`bibo:volume`) as `number` / `SV` / `collection-number` instead of a volume of the book. The theme's record array gains `series` and `seriesNumber`.
 
 ## [1.2.0] - 2026-12-01
 

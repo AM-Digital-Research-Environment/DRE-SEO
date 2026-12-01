@@ -23,7 +23,9 @@ use Omeka\Api\Representation\ValueRepresentation;
  * Dispatch is by **resource template** via the {@see CitationKindMap}, and the
  * property conventions are:
  *   • the container (journal, proceedings, book, series, a research item's
- *     project) is the linked record in **dcterms:isPartOf**; **dcterms:publisher**
+ *     project) is the linked record in **dcterms:isPartOf**; a chapter's
+ *     **dre:series** is its book's series, and its **bibo:volume** the book's
+ *     number in that series; **dcterms:publisher**
  *     is its own field and doubles as a report's issuing body;
  *   • a thesis's awarding institution is its degree grantor (**marcrel:dgg**),
  *     and its degree is its resource class (fabio:MastersThesis, …);
@@ -171,6 +173,14 @@ final class CitationData
         $abstract = $this->firstString($item, self::DESCRIPTION_TERMS);
         [$authorTerm, $authors] = $this->people($item, $kind->authorTerms());
         [$pageFirst, $pageLast] = $this->pageBounds($item);
+        $volume = $this->firstString($item, ['bibo:volume']);
+        // A chapter in a book in a series carries the series, and its volume
+        // is the book's number there, not a volume of the book.
+        $series = $kind === CitationKind::Chapter ? CitationRecord::tidyTitle($this->firstLabel($item, 'dre:series')) : null;
+        $seriesNumber = $series !== null ? $volume : null;
+        if ($series !== null) {
+            $volume = null;
+        }
 
         // A research item published elsewhere is cited where it lives: by its
         // DOI, else by the address its holder gives it (fabio:hasURL). Only a
@@ -198,7 +208,7 @@ final class CitationData
                 ? ($this->firstLabel($item, 'marcrel:dgg') ?? $this->firstLabel($item, 'dcterms:publisher'))
                 : $this->firstLabel($item, 'dcterms:publisher'),
             bookTitle: $kind === CitationKind::Chapter ? $container : null,
-            volume: $this->firstString($item, ['bibo:volume']),
+            volume: $volume,
             issue: $this->firstString($item, ['bibo:issue']),
             pageFirst: $pageFirst,
             pageLast: $pageLast,
@@ -228,6 +238,8 @@ final class CitationData
             archive: $kind === CitationKind::Item ? $archive : null,
             updated: $this->modifiedDate($item),
             authorRole: $authorTerm !== null ? $kind->roleFor($authorTerm) : null,
+            series: $series,
+            seriesNumber: $seriesNumber,
         );
     }
 

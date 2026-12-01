@@ -186,6 +186,8 @@ final class CitationExport
                 case CitationKind::Chapter:
                     $this->addField($fields, 'booktitle', $record->bookTitle);
                     $this->addField($fields, 'publisher', $record->publisher);
+                    // The book's series, and its number there as biblatex `number`.
+                    $this->addField($fields, 'series', $record->series);
                     break;
                 case CitationKind::Conference:
                     $this->addField($fields, 'booktitle', $record->container);
@@ -230,7 +232,7 @@ final class CitationExport
             $this->addField($fields, 'number', $record->volume ?? $record->issue ?? $record->number);
         } else {
             $this->addField($fields, 'volume', $record->volume);
-            $this->addField($fields, 'number', $record->issue ?? $record->number);
+            $this->addField($fields, 'number', $record->issue ?? $record->number ?? $record->seriesNumber);
         }
         $this->addField($fields, 'pagetotal', $record->pageCount);
         $pages = $record->pageRange();
@@ -343,6 +345,10 @@ final class CitationExport
         $lines[] = $this->risLine('T2', $record->isEntry()
             ? $record->archive
             : ($record->container ?? $record->bookTitle ?? $record->event));
+        // T3 and SV: a chapter's book's series and its number, as Zotero reads
+        // them for a book section.
+        $lines[] = $this->risLine('T3', $record->series);
+        $lines[] = $this->risLine('SV', $record->seriesNumber);
         $lines[] = $this->risLine('PB', $record->publisher ?? ($record->kind === CitationKind::Video ? $record->platform : null));
         $lines[] = $this->risLine('CY', $record->place);
 
@@ -436,6 +442,13 @@ final class CitationExport
             }
         } else {
             $container = $record->container ?? $record->bookTitle;
+            // A chapter's book's series.
+            if ($record->series !== null) {
+                $item['collection-title'] = $record->series;
+                if ($record->seriesNumber !== null) {
+                    $item['collection-number'] = $record->seriesNumber;
+                }
+            }
         }
         if ($container !== null) {
             $item['container-title'] = $container;

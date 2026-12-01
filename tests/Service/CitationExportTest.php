@@ -381,6 +381,40 @@ final class CitationExportTest extends TestCase
         $this->assertTrue(str_contains($ris, "SN  - 978-3-96091-668-0\r\n"), 'the ISBN');
     }
 
+    public function testAChapterExportsItsBooksSeriesAndNumber(): void
+    {
+        $export = new CitationExport();
+        $record = new CitationRecord(
+            id: 1,
+            kind: CitationKind::Chapter,
+            title: 'A chapter',
+            authors: [Creator::parse('Ada Example', false)],
+            publisher: 'University of Bayreuth',
+            bookTitle: 'Africa*n Relations',
+            series: 'University of Bayreuth African Studies Online',
+            seriesNumber: '11',
+        );
+
+        $csl = json_decode((string) $export->serialize($record, 'csljson'), true, flags: JSON_THROW_ON_ERROR)[0];
+        $this->assertSame('Africa*n Relations', $csl['container-title']);
+        $this->assertSame('University of Bayreuth African Studies Online', $csl['collection-title']);
+        $this->assertSame('11', $csl['collection-number']);
+        $this->assertArrayNotHasKey('volume', $csl);
+
+        $bibtex = $export->serialize($record, 'bibtex');
+        $this->assertTrue((bool) preg_match('/series\s+= \{University of Bayreuth African Studies Online\}/', $bibtex), 'BibTeX series');
+        $this->assertTrue((bool) preg_match('/number\s+= \{11\}/', $bibtex), 'biblatex number');
+        $this->assertFalse((bool) preg_match('/volume\s+=/', $bibtex));
+
+        $ris = $export->serialize($record, 'ris');
+        $this->assertTrue(str_contains($ris, "T2  - Africa*n Relations\r\n"), 'the book');
+        $this->assertTrue(str_contains($ris, "T3  - University of Bayreuth African Studies Online\r\n"), 'Zotero reads a book section T3 as its series');
+        $this->assertTrue(str_contains($ris, "SV  - 11\r\n"), 'and SV as its series number');
+
+        $chicago = (new CitationFormatter())->format($record, 'chicago');
+        $this->assertStringContainsString('University of Bayreuth African Studies Online 11.', $chicago);
+    }
+
     public function testAResearchItemExportsTheArchiveThatHoldsIt(): void
     {
         $record = new CitationRecord(

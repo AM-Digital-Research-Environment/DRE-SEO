@@ -261,8 +261,8 @@ Creative works also carry `author`, `editor` and `contributor`. Authors and edit
 from the same ordered term lists the citation reads, so the JSON-LD, the citation, the
 Highwire and Dublin Core tags and the Signposting `author` links name the same people: the
 first populated of a podcast's `marcrel:hst` / `:spk` or a video's `marcrel:spk`, then
-`bibo:authorList`, `dcterms:creator`, `marcrel:aut`, `marcrel:cre`, `marcrel:hst`,
-`marcrel:spk` (`CitationKind::authorTerms()`); editors from `bibo:editorList`, then
+`bibo:authorList`, `dcterms:creator`, `marcrel:aut`, `marcrel:cre`, `marcrel:art`,
+`marcrel:pht`, `marcrel:hst`, `marcrel:spk` (`CitationKind::authorTerms()`); editors from `bibo:editorList`, then
 `marcrel:edt`; `contributor` from `dcterms:contributor`, then `marcrel:sde`. They also carry
 `datePublished`/`dateCreated` (ISO 8601, as precise as stored; a video's
 `uploadDate` falls back to `dcterms:created`, then the record's creation), `inLanguage` (a
@@ -409,6 +409,9 @@ has one, is still the link the formatted styles print. A hand-entered `dcterms:b
 first, as *As catalogued*. Each document type follows its style's own form — a thesis names
 its awarding institution (`marcrel:dgg`), a newspaper article its full date, a podcast its
 host and episode, a YouTube video its platform, a research item its project and the archive.
+A chapter whose book is in a series (`dre:series`) names that series and the book's number in
+it (`bibo:volume`): Chicago prints it, BibTeX gives `series` and `number`, RIS `T3` and `SV`,
+CSL-JSON `collection-title` and `collection-number`, never a `volume`.
 
 **Authority records** — persons, places, organisations, projects, research sections, subject
 headings and other vocabulary terms, journals and book series — are not works and get no Highwire tags. They

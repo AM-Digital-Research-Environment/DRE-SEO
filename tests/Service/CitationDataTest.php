@@ -332,6 +332,45 @@ final class CitationDataTest extends TestCase
         $this->assertSame('Lovelace', $data->build($marcrelOnly)->authors[0]->family);
     }
 
+    public function testAnImageIsCreditedToItsArtistElseItsPhotographer(): void
+    {
+        $data = self::citationDataService();
+
+        // A Cluster Chronicles image (template 34) credits its photographer…
+        $photo = new ItemRepresentation('Market day', 34, null, [
+            'marcrel:pht' => [self::linkedValue('Example, Ada')],
+        ]);
+        $this->assertSame('Example, Ada', $data->build($photo)->authors[0]->literal);
+
+        // …and a photograph of an artwork its artist first.
+        $artwork = new ItemRepresentation('A sculpture', 10, null, [
+            'marcrel:pht' => [self::linkedValue('Example, Ada')],
+            'marcrel:art' => [self::linkedValue('Sample, Ben')],
+        ]);
+        $this->assertSame(['Sample, Ben'], array_map(static fn ($c) => $c->literal, $data->build($artwork)->authors));
+    }
+
+    public function testAChapterNamesItsBooksSeriesAndTheBooksNumberInIt(): void
+    {
+        $item = new ItemRepresentation('A chapter', 14, null, [
+            'dcterms:title'    => [self::literalValue('A chapter')],
+            'dcterms:isPartOf' => [self::linkedValue('Africa*n Relations : Modalities Reflected', 15)],
+            'dre:series'       => [self::linkedValue('University of Bayreuth African Studies Online', 33)],
+            'bibo:volume'      => [self::literalValue('11')],
+        ]);
+
+        $record = self::citationDataService()->build($item);
+
+        $this->assertSame('University of Bayreuth African Studies Online', $record->series);
+        $this->assertSame('11', $record->seriesNumber);
+        $this->assertNull($record->volume, 'the number is the book’s in its series, not a volume of the book');
+
+        $noSeries = new ItemRepresentation('A chapter', 14, null, ['bibo:volume' => [self::literalValue('2')]]);
+        $record = self::citationDataService()->build($noSeries);
+        $this->assertNull($record->series);
+        $this->assertSame('2', $record->volume, 'without a series a volume stays one');
+    }
+
     public function testPodcastsCreditHostsAndVideosCreditSpeakers(): void
     {
         $data = self::citationDataService();

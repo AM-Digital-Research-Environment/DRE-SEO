@@ -117,7 +117,7 @@ final class CitationKindTest extends TestCase
 
         // The kind's own roles lead the one author list, each term once.
         $this->assertSame(
-            ['marcrel:hst', 'marcrel:spk', 'bibo:authorList', 'dcterms:creator', 'marcrel:aut', 'marcrel:cre'],
+            ['marcrel:hst', 'marcrel:spk', 'bibo:authorList', 'dcterms:creator', 'marcrel:aut', 'marcrel:cre', 'marcrel:art', 'marcrel:pht'],
             CitationKind::Podcast->authorTerms()
         );
         $this->assertSame(CitationKind::AUTHOR_TERMS, CitationKind::Article->authorTerms());

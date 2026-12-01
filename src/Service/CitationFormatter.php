@@ -229,6 +229,11 @@ final class CitationFormatter
                     }
                     $parts[] = $this->terminate($seg);
                 }
+                // A chapter's book in a numbered series names the series, as a
+                // book does ({@see series()}).
+                if ($record->series !== null) {
+                    $parts[] = $this->terminate(trim($this->esc($record->series) . ' ' . $this->esc($record->seriesNumber)));
+                }
                 // The publisher alone: the container is already named above,
                 // and proceedings with no publisher would otherwise appear twice.
                 $parts[] = $this->terminate($this->joinComma([

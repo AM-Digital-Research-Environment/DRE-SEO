@@ -71,6 +71,7 @@ final class CitationRecordTest extends TestCase
             'id', 'kind', 'cslType', 'title', 'authors', 'editors', 'issued', 'container',
             'publisher', 'bookTitle', 'volume', 'issue', 'pageFirst', 'pageLast', 'issn',
             'isbn', 'doi', 'url', 'language', 'abstract', 'keywords', 'accession', 'degree',
+            'series', 'seriesNumber',
             ] as $key
         ) {
             $this->assertTrue(array_key_exists($key, $array), "the published contract is missing '{$key}'");

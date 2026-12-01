@@ -222,11 +222,15 @@ enum CitationKind: string
 
     /**
      * Where a work's authors are, after any kind-specific roles: the scholarly
-     * author terms, then a research item's creator, then the host and speaker
-     * roles, so those fill in only when nothing else names the people.
+     * author terms, then a research item's creator, then its artist and
+     * photographer (a Cluster Chronicles image, a photograph in a research
+     * collection: the artist first, since a photograph of an artwork is the
+     * artist's), then the host and speaker roles, so those fill in only when
+     * nothing else names the people.
      */
     public const AUTHOR_TERMS = [
-        'bibo:authorList', 'dcterms:creator', 'marcrel:aut', 'marcrel:cre', 'marcrel:hst', 'marcrel:spk',
+        'bibo:authorList', 'dcterms:creator', 'marcrel:aut', 'marcrel:cre',
+        'marcrel:art', 'marcrel:pht', 'marcrel:hst', 'marcrel:spk',
     ];
 
     /**

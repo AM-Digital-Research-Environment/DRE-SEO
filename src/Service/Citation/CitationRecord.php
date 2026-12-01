@@ -94,6 +94,13 @@ final class CitationRecord
         public readonly ?string $pageCount = null,
         /** The language as a BCP 47 tag ("de"), where $language is its label ("German"). */
         public readonly ?string $languageCode = null,
+        /**
+         * The series a chapter's book belongs to (dre:series) — a book's or
+         * report's series is its $container instead.
+         */
+        public readonly ?string $series = null,
+        /** The number of that book in its series. */
+        public readonly ?string $seriesNumber = null,
     ) {
     }
 
@@ -242,6 +249,8 @@ final class CitationRecord
             'archive'   => $this->archive,
             'updated'   => $this->updated->toArray(),
             'authorRole' => $this->authorRole,
+            'series'    => $this->series,
+            'seriesNumber' => $this->seriesNumber,
             'isEntry'   => $this->isEntry(),
         ];
     }
@@ -297,6 +306,8 @@ final class CitationRecord
             authorRole: $string('authorRole'),
             pageCount: $string('pageCount'),
             languageCode: $string('languageCode'),
+            series: $string('series'),
+            seriesNumber: $string('seriesNumber'),
         );
     }
 }
