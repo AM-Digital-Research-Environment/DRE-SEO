@@ -9,6 +9,8 @@ GitHub release and shipped no installable asset.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-01
+
 ### Added
 
 - **OpenAlex in `sameAs`.** OpenAlex work (`W…`) and author (`A…`) ids, which the publication and person syncs now copy from Wikidata into `dcterms:identifier`, join a record's JSON-LD `sameAs` as `https://openalex.org/…`, whether DRE Linked Data supplies the list or this module builds it. `config/identity-authorities.php` and the shared cases are DRE Linked Data's new copies, both pins updated.
@@ -886,7 +888,8 @@ falls back to the 0.12 behaviour without it, and works with its 0.2.0 helper.
 Injection uses Omeka's head placeholder helpers via `view.show` / `view.layout` listeners —
 no theme edits, no third-party Composer dependencies, no database tables.
 
-[Unreleased]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.1.2...HEAD
+[Unreleased]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.1.2...v1.2.0
 [1.1.2]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.0.0...v1.1.0
