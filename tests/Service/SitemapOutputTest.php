@@ -158,7 +158,7 @@ final class SitemapOutputTest extends TestCase
         );
     }
 
-    /** The shipped configuration: no hints, and a chunk with nothing in it is still a urlset. */
+    /** The shipped configuration: no hints, and a site with no items still has a first chunk, an empty urlset. */
     public function testTheShippedConfigurationAndAnEmptyChunk(): void
     {
         $config = (require __DIR__ . '/../../config/module.config.php')['dre_seo']['sitemap'];
@@ -182,7 +182,7 @@ final class SitemapOutputTest extends TestCase
             </urlset>
 
             XML,
-            $this->generator(false, $config)->buildItems('https://example.test/s/amira', 1, 2, 0)->xml
+            $this->generator(false, $config)->buildItems('https://example.test/s/amira', 2, 1, 0)->xml
         );
     }
 }

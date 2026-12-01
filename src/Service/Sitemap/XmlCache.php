@@ -38,7 +38,9 @@ use Laminas\Log\LoggerInterface;
  *   into place, so no reader sees half of one.
  * - Failure. A build that throws (the database is down) is not cached. A
  *   document of the current generation that expired less than five minutes
- *   ago is served instead, and logged; otherwise the error propagates.
+ *   ago is served instead, and logged; otherwise the error propagates. A
+ *   document that no longer exists (an \OutOfRangeException) always
+ *   propagates.
  *
  * A cache directory that cannot be created or written is logged and the
  * document built live: the sitemap still works, only slower.
@@ -110,8 +112,11 @@ final class XmlCache
             try {
                 $xml = $build();
             } catch (\Throwable $error) {
+                // A document that no longer exists (\OutOfRangeException: an
+                // items chunk past the last) is not served from an old copy.
                 if (
-                    $cached !== false && $cached !== '' && $mtime !== false
+                    !$error instanceof \OutOfRangeException
+                    && $cached !== false && $cached !== '' && $mtime !== false
                     && time() - $mtime < $ttl + self::STALE_GRACE && $generation === $this->generation()
                 ) {
                     $this->logger->warn('DRESeo: serving the expired sitemap after a generation failure.', [

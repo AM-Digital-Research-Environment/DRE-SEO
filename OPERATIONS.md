@@ -163,7 +163,7 @@ change that bypasses Omeka (a database import) or after editing `dre_seo.sitemap
 
 While the database fails, crawlers get the last copy if it expired less than five minutes
 ago, and otherwise `503 Temporarily unavailable` with `Retry-After: 300`, never an empty
-sitemap. Both are logged.
+sitemap, or a `404` that would tell them the sitemap is gone. Both are logged.
 
 ## Uninstalling
 

@@ -141,17 +141,24 @@ class SitemapController extends AbstractActionController
             return $this->respondWithStatus(404);
         }
         $chunk = (int) $this->params()->fromRoute('chunk', 1);
-        if ($chunk < 1 || $chunk > $this->generator->itemChunkCount($site->id())) {
+        if ($chunk < 1) {
             return $this->respondWithStatus(404);
         }
-        return $this->xml($this->generator->buildItems($this->siteUrl($site), $site->id(), $chunk, $this->ttl()));
+        try {
+            return $this->xml($this->generator->buildItems($this->siteUrl($site), $site->id(), $chunk, $this->ttl()));
+        } catch (\OutOfRangeException $e) {
+            // A chunk past the last one, found only when it is not cached.
+            return $this->respondWithStatus(404);
+        }
     }
 
     public function robotsAction(): Response
     {
         // The staging switch closes the whole site, and then names no
-        // sitemap ({@see sitemapEnabled()}).
-        $site = $this->resolveSite();
+        // sitemap ({@see sitemapEnabled()}). A crawler that gets a 5xx for
+        // robots.txt stops crawling, so a database it cannot read only
+        // leaves the Sitemap line out.
+        $site = $this->defaultSite->get();
         return $this->text($this->robots->render(
             $this->sitemapEnabled() && $site ? $this->hostUrl($site) . '/sitemap.xml' : null,
             $this->settings->isOn('dre_seo_noindex_site')
@@ -174,9 +181,14 @@ class SitemapController extends AbstractActionController
 
     // ─── Helpers ────────────────────────────────────────────────────────────
 
+    /**
+     * The site the sitemap speaks for. A database that cannot be read throws,
+     * and {@see onDispatch()} answers 503: a 404 would tell a crawler the
+     * sitemap is gone.
+     */
     private function resolveSite(): ?SiteRepresentation
     {
-        return $this->defaultSite->get();
+        return $this->defaultSite->resolve();
     }
 
     private function siteUrl(SiteRepresentation $site): string

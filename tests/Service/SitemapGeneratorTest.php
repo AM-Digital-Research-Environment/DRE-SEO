@@ -169,6 +169,7 @@ final class SitemapGeneratorTest extends TestCase
             ['id' => 3, 'modified' => '2026-06-07 08:09:10'],
             ['id' => 4, 'modified' => null],
         ];
+        $connection->itemCounts = [1 => 4];
         $generator = self::generator($connection, self::sitemapConfig(), null, new MemoryLogger());
 
         $xml = $generator->buildItems('https://example.test/s/amira', 1, 2, 0)->xml;
@@ -331,6 +332,37 @@ final class SitemapGeneratorTest extends TestCase
 
         $this->assertSame(['siteId' => 7, 'offset' => 2, 'limit' => 2], $repository->lastItemFetch);
         $this->assertSame(['https://example.test/s/amira/item/3'], self::xmlLocations($xml, 'url'));
+    }
+
+    /**
+     * Whether a chunk exists is asked only when it is built: a cached chunk is
+     * served without counting the items, so a crawler's hit on a warm cache
+     * never reaches the database. A chunk past the last is no document.
+     */
+    public function testAnItemsChunkIsCountedOnlyWhenItIsBuilt(): void
+    {
+        $repository = new InMemorySitemapRepository();
+        $repository->items = [['id' => 1, 'modified' => null], ['id' => 2, 'modified' => null], ['id' => 3, 'modified' => null]];
+        $cacheDir = sys_get_temp_dir() . '/dre-seo-test-' . bin2hex(random_bytes(6));
+        $generator = new SitemapGenerator($repository, new UrlsetWriter(), new XmlCache($cacheDir, new MemoryLogger()), ['item_chunk_size' => 2]);
+
+        try {
+            $built = $generator->buildItems('https://example.test/s/amira', 7, 2, 3600)->xml;
+            $repository->failure = new RuntimeException('database down');
+            $this->assertSame($built, $generator->buildItems('https://example.test/s/amira', 7, 2, 3600)->xml, 'served from the cache');
+
+            $repository->failure = null;
+            try {
+                $generator->buildItems('https://example.test/s/amira', 7, 3, 3600);
+                $this->fail('chunk 3 of three items in twos does not exist');
+            } catch (\OutOfRangeException $e) {
+                $this->assertStringContainsString('no chunk 3', $e->getMessage());
+            }
+            $repository->items = [];
+            $this->assertSame([], self::xmlLocations($generator->buildItems('https://example.test/s/amira', 8, 1, 3600)->xml, 'url'), 'chunk 1 always exists');
+        } finally {
+            $generator->destroyCache();
+        }
     }
 
     /** An out-of-range chunk size falls back to the protocol's 50,000. */

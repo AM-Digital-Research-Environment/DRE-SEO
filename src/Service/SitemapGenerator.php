@@ -172,11 +172,20 @@ class SitemapGenerator
         });
     }
 
+    /**
+     * One chunk of the items sitemap. Whether the chunk exists is asked only
+     * when it is built, so a cached chunk is served without counting the
+     * items; a chunk past the last throws \OutOfRangeException (the first
+     * always exists, empty or not, as the index lists it).
+     */
     public function buildItems(string $siteUrl, int $siteId, int $chunk, int $ttl): SitemapDocument
     {
         $chunk = max(1, $chunk);
         $cacheKey = $this->cacheKey($siteId, 'items-' . $chunk, $siteUrl, (string) $this->chunkSize());
         return $this->cache->remember($cacheKey, $ttl, function () use ($siteUrl, $siteId, $chunk): string {
+            if ($chunk > 1 && $chunk > $this->itemChunkCount($siteId)) {
+                throw new \OutOfRangeException(sprintf('The items sitemap has no chunk %d.', $chunk));
+            }
             $size = $this->chunkSize();
             $urls = [];
             foreach ($this->repository->fetchItems($siteId, ($chunk - 1) * $size, $size) as $row) {

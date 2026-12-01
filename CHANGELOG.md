@@ -16,6 +16,8 @@ GitHub release and shipped no installable asset.
 - **A work's linked publisher and a thesis's degree grantor keep their `@id` and `url`** in JSON-LD, as every other linked record does.
 - **Artists and photographers are credited.** `marcrel:art` and `marcrel:pht` join the author terms after `marcrel:cre`, so a Cluster Chronicles image or a photograph in a research collection names its creator in the citations, the downloads, Dublin Core, JSON-LD and Signposting.
 - **A chapter names its book's series.** A chapter's `dre:series` (92 on AMIRA) is exported as BibTeX `series`, RIS `T3`, CSL-JSON `collection-title` and in the Chicago citation, with the book's number in it (`bibo:volume`) as `number` / `SV` / `collection-number` instead of a volume of the book. The theme's record array gains `series` and `seriesNumber`.
+- **A database outage no longer turns the sitemap into a 404.** When the default site cannot be looked up, the sitemap answers `503` with `Retry-After: 300`, as for any other failure, instead of telling crawlers it is gone; robots.txt is still served, without its `Sitemap` line. A configured default site that was deleted still falls back to the first site.
+- **A cached items sitemap no longer queries the database.** `/sitemap-items-{n}.xml` counted the items on every request before reading the cache; it now asks whether a chunk exists only when building it, so a warm cache (or its stale copy during an outage) is served without a query.
 
 ## [1.2.0] - 2026-12-01
 

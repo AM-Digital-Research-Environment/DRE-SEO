@@ -460,7 +460,10 @@ a time rebuilds an expired document; the others wait for it. Each document is se
 A cache directory that cannot be written is logged in Omeka's log and the sitemap built live.
 A database failure is logged too, and is never served as an empty sitemap: a copy that
 expired less than five minutes ago stands in, and otherwise the answer is `503` with
-`Retry-After: 300`, which tells a crawler to come back later.
+`Retry-After: 300`, which tells a crawler to come back later — also when the database
+cannot say which site the sitemap is for, never a `404`. robots.txt is still served then,
+without its `Sitemap` line. A cached items chunk is served without counting the items; only
+building one asks whether it exists, and a chunk past the last is `404`.
 
 The code is split as in IWAC SEO: `SitemapGenerator` decides which URLs go in which document;
 `Sitemap\SitemapRepository` runs the queries (the project item-set exclusion among them),

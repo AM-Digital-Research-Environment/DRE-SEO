@@ -99,6 +99,33 @@ final class SitemapControllerTest extends OmekaTestCase
         $this->assertContains('DRESeo: the sitemap is unavailable; answered 503.', $messages);
     }
 
+    /**
+     * A database that cannot say which site the sitemap is for: a 503 too,
+     * never a 404, which a crawler reads as the sitemap gone. robots.txt is
+     * still served (a 5xx there stops crawling), without its Sitemap line.
+     */
+    public function testASiteThatCannotBeLookedUpIsA503AndRobotsTxtStillAnswers(): void
+    {
+        $api = $this->createStub(Manager::class);
+        $api->method('read')->willThrowException(new \RuntimeException('database down'));
+        $api->method('search')->willThrowException(new \RuntimeException('database down'));
+        $this->services->setService(DefaultSite::class, new DefaultSite($api, $this->settings));
+
+        $response = $this->dispatch('index');
+        $this->assertSame(503, $response->getStatusCode());
+        $this->assertSame('300', (string) $response->getHeaders()->get('Retry-After')->getFieldValue());
+
+        $robots = $this->dispatch('robots');
+        $this->assertSame(200, $robots->getStatusCode());
+        $this->assertStringNotContainsString('Sitemap:', $robots->getContent());
+    }
+
+    public function testAnItemsChunkPastTheLastIsNotFound(): void
+    {
+        $this->assertSame(200, $this->dispatch('items', ['chunk' => '1'])->getStatusCode());
+        $this->assertSame(404, $this->dispatch('items', ['chunk' => '9'])->getStatusCode());
+    }
+
     /** The fixed exclusions, AMIRA's crawl rules for query variants, the sitemap. */
     public function testRobotsTxtCarriesTheCrawlRulesAndTheSitemap(): void
     {
