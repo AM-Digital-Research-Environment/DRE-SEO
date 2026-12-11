@@ -245,12 +245,9 @@ ICDL bibliography's single "ICDL bibliographic record" template, which lives on 
 site (`/s/icdl`) on the same instance. For a template listed in `templates`, the resource
 class decides the `@type` (`types`) and the citation kind (`kinds`). A class not named
 there takes the defaults, `CreativeWork` and `item`. A listed template counts as mapped in
-Admin → SEO. The list is empty until the import has created the template; then set it in
-`config/local.config.php` and add the template to `tests/Fixture/amira-templates.php`:
-
-```php
-'dre_seo' => ['class_dispatch' => ['templates' => [/* ICDL template id */]]],
-```
+Admin → SEO. AMIRA lists template 35, "ICDL bibliographic record", which
+`tests/Fixture/amira-templates.php` names under `class_dispatched`; a test fails if the two
+drift apart.
 
 Head output follows the site being viewed, so an ICDL record's canonical, `og:url` and
 JSON-LD name `/s/icdl/item/{id}`. Its `/cite/{id}/{format}` downloads link to the first

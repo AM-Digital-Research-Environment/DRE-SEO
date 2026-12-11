@@ -60,6 +60,24 @@ final class ConfigurationTest extends TestCase
         $this->assertSame('chapter', $kinds[27] ?? null);
     }
 
+    public function testEveryClassDispatchedTemplateIsListedForClassDispatch(): void
+    {
+        // A template that holds every kind of work (ICDL's) is typed by class;
+        // left off the list, all its records would be one generic CreativeWork.
+        $config = require __DIR__ . '/../../config/module.config.php';
+        $listed = array_map('intval', $config['dre_seo']['class_dispatch']['templates']);
+        $templates = require __DIR__ . '/../Fixture/amira-templates.php';
+
+        $this->assertNotSame([], $templates['class_dispatched']);
+        foreach ($templates['class_dispatched'] as $templateId => $label) {
+            $this->assertTrue(
+                in_array($templateId, $listed, true),
+                "template {$templateId} ({$label}) is not dispatched by resource class"
+            );
+        }
+        $this->assertSame(array_keys($templates['class_dispatched']), $listed, 'only the class-dispatched templates are listed');
+    }
+
     public function testTheCitationStackIsWiredEndToEnd(): void
     {
         $config = require __DIR__ . '/../../config/module.config.php';

@@ -9,6 +9,10 @@ GitHub release and shipped no installable asset.
 
 ## [Unreleased]
 
+### Changed
+
+- **The ICDL template is typed by class out of the box.** `class_dispatch.templates` now ships with template 35, "ICDL bibliographic record", which the ICDL import created on AMIRA for the separate `icdl` site, so its records get the schema.org type and citation kind of their resource class without a `local.config.php` entry. The template fixture names it under a new `class_dispatched` group, so the daily Templates check matches the live site again, and a test keeps that group and the config in step.
+
 ## [1.4.0] - 2026-12-11
 
 ### Added

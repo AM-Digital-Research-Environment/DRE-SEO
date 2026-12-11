@@ -153,13 +153,13 @@ final class CitationKindTest extends TestCase
         $this->assertTrue($map->dispatchesByClass(40) && !$map->dispatchesByClass(11) && !$map->dispatchesByClass(null));
     }
 
-    public function testTheShippedClassDispatchNamesKnownKindsAndNoTemplateYet(): void
+    public function testTheShippedClassDispatchNamesKnownKinds(): void
     {
         $config = require __DIR__ . '/../../config/module.config.php';
         $dispatch = $config['dre_seo']['class_dispatch'];
 
-        // The ICDL template's id exists only after the import: set from local.config.php.
-        $this->assertSame([], $dispatch['templates']);
+        // Template 35, ICDL bibliographic record (ConfigurationTest ties it to the fixture).
+        $this->assertSame([35], $dispatch['templates']);
         foreach ($dispatch['kinds'] as $term => $kind) {
             $this->assertNotNull(CitationKind::tryFrom($kind), "class {$term} maps to unknown kind '{$kind}'");
             $this->assertFalse(CitationKind::from($kind)->isAuthorityRecord(), "class {$term} is a work");

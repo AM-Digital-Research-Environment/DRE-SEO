@@ -142,13 +142,12 @@ return [
             // not the template: one template holds articles, books, chapters
             // and web pages alike. AMIRA's ICDL bibliography (a separate site,
             // MongoDB2OmekaS issue 50) has one such template, "ICDL
-            // bibliographic record"; its id does not exist until the import
-            // creates it, so it is listed from config/local.config.php
-            // (`'templates' => [<id>]`) and then added to
-            // tests/Fixture/amira-templates.php. A listed template counts as
-            // mapped (Admin → SEO); a class not named below takes the default
-            // type and kind (CreativeWork, 'item').
-            'templates' => [],
+            // bibliographic record" (35, also in tests/Fixture/amira-templates.php).
+            // A listed template counts as mapped (Admin → SEO); a class not
+            // named below takes the default type and kind (CreativeWork, 'item').
+            'templates' => [
+                35, // ICDL bibliographic record
+            ],
             // schema.org @type per resource class term.
             'types' => [
                 'bibo:AcademicArticle'      => 'ScholarlyArticle',

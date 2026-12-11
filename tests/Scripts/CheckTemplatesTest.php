@@ -33,10 +33,10 @@ final class CheckTemplatesTest extends TestCase
     /** How 33 and 34 went live unmapped: the site gained them, the fixture did not. */
     public function testATemplateTheFixtureLacksFails(): void
     {
-        [$code, $output] = $this->check($this->fixture() + [35 => 'Exhibition']);
+        [$code, $output] = $this->check($this->fixture() + [36 => 'Exhibition']);
 
         $this->assertSame(1, $code);
-        $this->assertStringContainsString('Template 35 (Exhibition) is on the site but not in the fixture.', $output);
+        $this->assertStringContainsString('Template 36 (Exhibition) is on the site but not in the fixture.', $output);
     }
 
     public function testARelabelledOrRemovedTemplateFails(): void

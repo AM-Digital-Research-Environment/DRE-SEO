@@ -14,7 +14,11 @@ declare(strict_types=1);
  * workflow (.github/scripts/check-templates.php) compares this list with the
  * live site's and fails when they differ, so a new template is not missed.
  *
- * @return array{entities: array<int,string>, publications: array<int,string>, works: array<int,string>}
+ * Templates in `class_dispatched` take their type and citation kind from each
+ * record's resource class (`class_dispatch` in config/instance.config.php), so
+ * the two template maps need not name them.
+ *
+ * @return array{entities: array<int,string>, publications: array<int,string>, works: array<int,string>, class_dispatched: array<int,string>}
  */
 return [
     // Descriptive records: no citation, no Highwire tags.
@@ -57,5 +61,10 @@ return [
         21 => 'Podcasts',
         22 => 'YouTube video',
         34 => 'Cluster Chronicles',
+    ],
+    // One template for every kind of work, typed by resource class: the ICDL
+    // bibliography, on its own site (/s/icdl; MongoDB2OmekaS issue 50).
+    'class_dispatched' => [
+        35 => 'ICDL bibliographic record',
     ],
 ];
