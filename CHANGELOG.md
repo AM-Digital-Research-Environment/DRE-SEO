@@ -9,6 +9,8 @@ GitHub release and shipped no installable asset.
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-11
+
 ### Added
 
 - **First-class multi-site SEO support** (`SiteScope`):
@@ -948,7 +950,8 @@ falls back to the 0.12 behaviour without it, and works with its 0.2.0 helper.
 Injection uses Omeka's head placeholder helpers via `view.show` / `view.layout` listeners —
 no theme edits, no third-party Composer dependencies, no database tables.
 
-[Unreleased]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.4.1...HEAD
+[Unreleased]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.2.0...v1.3.0
