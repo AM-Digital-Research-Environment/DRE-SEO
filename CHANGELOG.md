@@ -9,6 +9,8 @@ GitHub release and shipped no installable asset.
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-11
+
 ### Added
 
 - **Templates dispatched by resource class** (`dre_seo.class_dispatch`). The ICDL bibliography moves to its own site on AMIRA (MongoDB2OmekaS issue 50) with one template, "ICDL bibliographic record", for articles, books, chapters, web pages and the rest. For a template listed in `class_dispatch.templates`, the resource class picks the schema.org `@type` and the citation kind (`class_dispatch.types` / `kinds`, one entry per bibo class the source uses), and the template counts as mapped in Admin → SEO. The list is empty until the import creates the template; then its id goes in `config/local.config.php` and in `tests/Fixture/amira-templates.php`.
@@ -918,7 +920,8 @@ falls back to the 0.12 behaviour without it, and works with its 0.2.0 helper.
 Injection uses Omeka's head placeholder helpers via `view.show` / `view.layout` listeners —
 no theme edits, no third-party Composer dependencies, no database tables.
 
-[Unreleased]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.1.2...v1.2.0
 [1.1.2]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.1.1...v1.1.2
