@@ -14,6 +14,7 @@ use Laminas\Http\Response;
 use Laminas\Mvc\Controller\AbstractActionController;
 use Omeka\Api\Manager as ApiManager;
 use Omeka\Api\Representation\ItemRepresentation;
+use Omeka\Api\Representation\SiteRepresentation;
 
 /**
  * /cite/:id/:format — single-item citation downloads (BibTeX, RIS, CSL-JSON,
@@ -29,7 +30,10 @@ use Omeka\Api\Representation\ItemRepresentation;
  * The URL baked into the export is the record's persistent identifier — its
  * DRE Linked Data URI (`/resource/{id}`, which 303s to the page) — else the
  * *default site's* item page, so a downloaded citation points at the same
- * address regardless of which site the reader came from.
+ * address regardless of which site the reader came from. A record the default
+ * site does not hold (the ICDL bibliography, which lives on its own site and
+ * has no Linked Data URI) is cited at, and named after, the first public site
+ * that holds it: never at an AMIRA address that would not show it.
  *
  * The downloads are open to scripts on any origin (CORS) and revalidate by
  * their ETag alone (see {@see \DRESeo\Service\HttpCache}). Anonymous
@@ -67,8 +71,8 @@ class CitationController extends AbstractActionController
             return $this->respondWithStatus(404);
         }
 
-        $site = $this->defaultSite->get();
-        $record = $this->citationData->build($item, $this->identity?->uri($item) ?? $this->itemUrl($item), $site?->title());
+        $site = $this->citationSite($item);
+        $record = $this->citationData->build($item, $this->identity?->uri($item) ?? $this->itemUrl($item, $site), $site?->title());
         $body = $this->citationExport->serialize($record, $format);
         if ($body === null) {
             return $this->respondWithStatus(404);
@@ -102,10 +106,33 @@ class CitationController extends AbstractActionController
         return $item instanceof ItemRepresentation && $item->isPublic() ? $item : null;
     }
 
-    /** The default site's public page URL — the citation's stable canonical. */
-    private function itemUrl(ItemRepresentation $item): ?string
+    /**
+     * The site a downloaded citation names and links to: the default site
+     * when it holds the item (or the item cannot say), else the first public
+     * site that does.
+     */
+    private function citationSite(ItemRepresentation $item): ?SiteRepresentation
     {
-        $site = $this->defaultSite->get();
+        $default = $this->defaultSite->get();
+        try {
+            $sites = $item->sites();
+        } catch (\Throwable $e) {
+            return $default;
+        }
+        if ($default === null || isset($sites[$default->id()])) {
+            return $default;
+        }
+        foreach ($sites as $site) {
+            if ($site instanceof SiteRepresentation && $site->isPublic()) {
+                return $site;
+            }
+        }
+        return $default;
+    }
+
+    /** The citation site's public page URL — the citation's stable canonical. */
+    private function itemUrl(ItemRepresentation $item, ?SiteRepresentation $site): ?string
+    {
         if (!$site) {
             return null;
         }

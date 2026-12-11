@@ -137,6 +137,49 @@ return [
                 34 => 'CreativeWork',     // Cluster Chronicles: essays, poems, images, events (fabio:Work)
             ],
         ],
+        'class_dispatch' => [
+            // Templates whose records carry their kind in the resource class,
+            // not the template: one template holds articles, books, chapters
+            // and web pages alike. AMIRA's ICDL bibliography (a separate site,
+            // MongoDB2OmekaS issue 50) has one such template, "ICDL
+            // bibliographic record"; its id does not exist until the import
+            // creates it, so it is listed from config/local.config.php
+            // (`'templates' => [<id>]`) and then added to
+            // tests/Fixture/amira-templates.php. A listed template counts as
+            // mapped (Admin → SEO); a class not named below takes the default
+            // type and kind (CreativeWork, 'item').
+            'templates' => [],
+            // schema.org @type per resource class term.
+            'types' => [
+                'bibo:AcademicArticle'      => 'ScholarlyArticle',
+                'bibo:Article'              => 'Article',
+                'bibo:Book'                 => 'Book',
+                'bibo:BookSection'          => 'Chapter',
+                'bibo:Report'               => 'Report',
+                'bibo:Thesis'               => 'Thesis',
+                'bibo:Webpage'              => 'WebPage',
+                'bibo:AudioVisualDocument'  => 'VideoObject',
+                'bibo:Interview'            => 'CreativeWork',
+                'bibo:Document'             => 'CreativeWork',
+                'dctype:Event'              => 'Event',
+                'fabio:Work'                => 'CreativeWork',
+            ],
+            // Citation kind per resource class term (see citation.template_kinds).
+            'kinds' => [
+                'bibo:AcademicArticle'      => 'article',
+                'bibo:Article'              => 'article',
+                'bibo:Book'                 => 'book',
+                'bibo:BookSection'          => 'chapter',
+                'bibo:Report'               => 'report',
+                'bibo:Thesis'               => 'thesis',
+                'bibo:Webpage'              => 'post',
+                'bibo:AudioVisualDocument'  => 'video',
+                'bibo:Interview'            => 'item',
+                'bibo:Document'             => 'item',
+                'dctype:Event'              => 'item',
+                'fabio:Work'                => 'item',
+            ],
+        ],
         'citation' => [
             // Highwire Press citation kind per resource template id. Entity
             // kinds (person/place/organization/project/section) emit Dublin Core

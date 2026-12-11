@@ -14,7 +14,8 @@ final class StructuredDataFactory implements FactoryInterface
      */
     public function __invoke(ContainerInterface $container, $requestedName, ?array $options = null): StructuredData
     {
-        $config = $container->get('Config')['dre_seo']['structured_data'] ?? [];
+        $all = $container->get('Config')['dre_seo'] ?? [];
+        $config = $all['structured_data'] ?? [];
         return new StructuredData(
             $config['template_types'] ?? [],
             $config['default_type'] ?? 'CreativeWork',
@@ -34,6 +35,10 @@ final class StructuredDataFactory implements FactoryInterface
                 },
             ],
             $container->get(BreadcrumbTrail::class),
+            [
+                'templates' => (array) ($all['class_dispatch']['templates'] ?? []),
+                'types' => (array) ($all['class_dispatch']['types'] ?? []),
+            ],
         );
     }
 }

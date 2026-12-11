@@ -151,6 +151,8 @@ final class AdminViewsTest extends OmekaTestCase
             [['id' => 98, 'label' => 'Patent', 'items' => 2, 'missing' => ['schema.org type', 'citation kind']]],
             $this->services->get(TemplateCoverage::class)->unmapped()
         );
+        // A template dispatched by resource class (the ICDL bibliography's) is mapped.
+        $this->assertSame([], (new TemplateCoverage($this->connection, [11 => 'ScholarlyArticle'], [11 => 'article'], null, [98]))->unmapped());
     }
 
     public function testTheTemplateCoverageSaysNothingWhenTheDatabaseCannotAnswer(): void

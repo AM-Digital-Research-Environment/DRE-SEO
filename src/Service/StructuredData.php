@@ -74,6 +74,9 @@ class StructuredData
      *        in the page's locale)
      * @param BreadcrumbTrail|null $breadcrumbTrail the trail the BreadcrumbList
      *        states; without one, a record is placed in its item set only
+     * @param array{templates?:array<int|string,int|string>,types?:array<string,string>} $classDispatch
+     *        templates whose records take their @type from their resource
+     *        class (`dre_seo.class_dispatch`), and the type per class term
      */
     public function __construct(
         private readonly array $templateTypes,
@@ -82,6 +85,7 @@ class StructuredData
         private readonly ?LinkedDataIdentity $identity = null,
         private readonly array $options = [],
         ?BreadcrumbTrail $breadcrumbTrail = null,
+        private readonly array $classDispatch = [],
     ) {
         $this->breadcrumbTrail = $breadcrumbTrail ?? new BreadcrumbTrail();
         $this->collections = new CollectionNodes();
@@ -855,10 +859,19 @@ class StructuredData
         return $mapped === null || ($mapped === 'DefinedTerm' && $roleType !== 'DefinedTerm') ? $roleType : $mapped;
     }
 
-    /** The @type the template map gives a record, or null when its template is not mapped. */
+    /**
+     * The @type the template map gives a record, or null when its template is
+     * not mapped. On a template dispatched by class, the class decides, and an
+     * unnamed class takes the default type.
+     */
     private function mappedType(AbstractResourceEntityRepresentation $resource): ?string
     {
         $templateId = $resource->resourceTemplate() ? $resource->resourceTemplate()->id() : null;
+        if ($templateId !== null && in_array((int) $templateId, array_map('intval', (array) ($this->classDispatch['templates'] ?? [])), true)) {
+            $class = $resource->resourceClass();
+            $types = (array) ($this->classDispatch['types'] ?? []);
+            return ($class && isset($types[$class->term()]) ? (string) $types[$class->term()] : null) ?? $this->defaultType;
+        }
         return $templateId !== null && isset($this->templateTypes[$templateId]) ? $this->templateTypes[$templateId] : null;
     }
 

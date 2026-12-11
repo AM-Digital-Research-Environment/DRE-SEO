@@ -29,7 +29,7 @@ final class InstanceConfigTest extends TestCase
 
         $this->assertSame(['dre_seo'], array_keys($instance));
         $this->assertSame(
-            ['sitemap', 'robots', 'breadcrumb', 'structured_data', 'citation'],
+            ['sitemap', 'robots', 'breadcrumb', 'structured_data', 'class_dispatch', 'citation'],
             array_keys($instance['dre_seo'])
         );
     }

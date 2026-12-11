@@ -9,6 +9,14 @@ GitHub release and shipped no installable asset.
 
 ## [Unreleased]
 
+### Added
+
+- **Templates dispatched by resource class** (`dre_seo.class_dispatch`). The ICDL bibliography moves to its own site on AMIRA (MongoDB2OmekaS issue 50) with one template, "ICDL bibliographic record", for articles, books, chapters, web pages and the rest. For a template listed in `class_dispatch.templates`, the resource class picks the schema.org `@type` and the citation kind (`class_dispatch.types` / `kinds`, one entry per bibo class the source uses), and the template counts as mapped in Admin → SEO. The list is empty until the import creates the template; then its id goes in `config/local.config.php` and in `tests/Fixture/amira-templates.php`.
+
+### Fixed
+
+- **A citation download names the site that holds the record.** `/cite/{id}/{format}` linked every record without a Linked Data URI to the default site's item page and named that site as the archive. A record only another site holds (an ICDL record) is now cited at that site's page and under its title. Records the default site holds are unchanged.
+
 ## [1.3.0] - 2026-12-01
 
 ### Fixed

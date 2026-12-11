@@ -138,6 +138,35 @@ final class CitationKindTest extends TestCase
         $this->assertSame(11, CitationKindMap::templateId($item));
     }
 
+    public function testATemplateDispatchedByClassResolvesItsRecordsByResourceClass(): void
+    {
+        // The ICDL bibliography: one template for every kind of work.
+        $map = new CitationKindMap([11 => 'article'], 'item', [40], ['bibo:Book' => 'book', 'bibo:BookSection' => 'chapter', 'bibo:Other' => 'nonsense']);
+
+        $this->assertSame(CitationKind::Book, $map->forResource(new ItemRepresentation('A book', 40, null, [], null, 1, 'bibo:Book')));
+        $this->assertSame(CitationKind::Chapter, $map->forResource(new ItemRepresentation('A chapter', 40, null, [], null, 1, 'bibo:BookSection')));
+        $this->assertSame(CitationKind::Item, $map->forResource(new ItemRepresentation('Unnamed class', 40, null, [], null, 1, 'bibo:Patent')));
+        $this->assertSame(CitationKind::Item, $map->forResource(new ItemRepresentation('A typo', 40, null, [], null, 1, 'bibo:Other')));
+        $this->assertSame(CitationKind::Item, $map->forResource(new ItemRepresentation('No class', 40)));
+        // Other templates still dispatch by template, whatever their class.
+        $this->assertSame(CitationKind::Article, $map->forResource(new ItemRepresentation('An article', 11, null, [], null, 1, 'bibo:Book')));
+        $this->assertTrue($map->dispatchesByClass(40) && !$map->dispatchesByClass(11) && !$map->dispatchesByClass(null));
+    }
+
+    public function testTheShippedClassDispatchNamesKnownKindsAndNoTemplateYet(): void
+    {
+        $config = require __DIR__ . '/../../config/module.config.php';
+        $dispatch = $config['dre_seo']['class_dispatch'];
+
+        // The ICDL template's id exists only after the import: set from local.config.php.
+        $this->assertSame([], $dispatch['templates']);
+        foreach ($dispatch['kinds'] as $term => $kind) {
+            $this->assertNotNull(CitationKind::tryFrom($kind), "class {$term} maps to unknown kind '{$kind}'");
+            $this->assertFalse(CitationKind::from($kind)->isAuthorityRecord(), "class {$term} is a work");
+        }
+        $this->assertSame(array_keys($dispatch['kinds']), array_keys($dispatch['types']), 'every class has both a type and a kind');
+    }
+
     public function testAConfigTypoResolvesToTheDefaultRatherThanAKindNothingHandles(): void
     {
         $map = new CitationKindMap([11 => 'artcile'], 'item');

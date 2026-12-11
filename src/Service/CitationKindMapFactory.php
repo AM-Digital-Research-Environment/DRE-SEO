@@ -14,11 +14,14 @@ final class CitationKindMapFactory implements FactoryInterface
      */
     public function __invoke(ContainerInterface $container, $requestedName, ?array $options = null): CitationKindMap
     {
-        $config = $container->get('Config')['dre_seo']['citation'] ?? [];
+        $all = $container->get('Config')['dre_seo'] ?? [];
+        $config = $all['citation'] ?? [];
 
         return new CitationKindMap(
             $config['template_kinds'] ?? [],
             $config['default_kind'] ?? 'item',
+            (array) ($all['class_dispatch']['templates'] ?? []),
+            (array) ($all['class_dispatch']['kinds'] ?? []),
         );
     }
 }

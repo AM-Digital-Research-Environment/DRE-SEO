@@ -238,6 +238,25 @@ General → Disable JSON-LD embed**. The global setting of the same name under *
 Settings** governs the admin pages only. The module's configuration page warns while the
 site setting is off.
 
+### Templates dispatched by resource class
+
+`dre_seo.class_dispatch` covers a template that holds every kind of work, such as the
+ICDL bibliography's single "ICDL bibliographic record" template, which lives on its own
+site (`/s/icdl`) on the same instance. For a template listed in `templates`, the resource
+class decides the `@type` (`types`) and the citation kind (`kinds`). A class not named
+there takes the defaults, `CreativeWork` and `item`. A listed template counts as mapped in
+Admin → SEO. The list is empty until the import has created the template; then set it in
+`config/local.config.php` and add the template to `tests/Fixture/amira-templates.php`:
+
+```php
+'dre_seo' => ['class_dispatch' => ['templates' => [/* ICDL template id */]]],
+```
+
+Head output follows the site being viewed, so an ICDL record's canonical, `og:url` and
+JSON-LD name `/s/icdl/item/{id}`. Its `/cite/{id}/{format}` downloads link to the first
+public site that holds the record when the default site does not. The sitemap and IndexNow
+stay on the default site, so ICDL records are never listed or pinged.
+
 ### schema.org `@type` map
 
 Driven by `config/instance.config.php → dre_seo.structured_data.template_types` (overridable via

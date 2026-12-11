@@ -41,6 +41,9 @@ final class CitationControllerTest extends OmekaTestCase
         $this->items = [
             7 => new FixedItem(7, 'A public record', true, new \DateTime('2026-03-04 05:06:07 UTC')),
             8 => new FixedItem(8, 'A private record', false),
+            // An ICDL record: held by its own site only, not the default one.
+            70 => new FixedItem(70, 'An ICDL record', true, null, [3 => new FixedSite(3, 'icdl', 'ICDL')]),
+            71 => new FixedItem(71, 'A shared record', true, null, [3 => new FixedSite(3, 'icdl', 'ICDL'), 1 => new FixedSite()]),
         ];
         $api = $this->createStub(Manager::class);
         $api->method('read')->willReturnCallback(function (string $resource, $id): ApiResponse {
@@ -94,6 +97,15 @@ final class CitationControllerTest extends OmekaTestCase
         $this->assertFalse($headers->has('Last-Modified'), 'the body, not the item, is the validator');
         $this->assertStringStartsWith('attachment; filename="', $headers->get('Content-Disposition')->getFieldValue());
         $this->assertMatchesRegularExpression('/^"[^"]+"$/', $headers->get('ETag')->getFieldValue());
+    }
+
+    public function testARecordTheDefaultSiteDoesNotHoldIsCitedAtItsOwnSite(): void
+    {
+        $icdl = json_decode($this->dispatch(70, 'csljson')->getContent(), true);
+        $this->assertSame('https://example.test/s/icdl/item/70', $icdl[0]['URL'] ?? null, 'never an AMIRA address that would not show it');
+
+        $shared = json_decode($this->dispatch(71, 'csljson')->getContent(), true);
+        $this->assertSame('https://example.test/s/amira/item/71', $shared[0]['URL'] ?? null, 'the default site wins when it holds the record');
     }
 
     public function testAConditionalRequestForTheCurrentCopyIsAnswered304WithoutABody(): void

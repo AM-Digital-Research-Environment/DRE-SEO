@@ -14,19 +14,22 @@ use Laminas\Log\LoggerInterface;
  * items fall back to a generic `CreativeWork` and a generic citation. That
  * silence is how the publication templates 24–32 went live unmapped, so the
  * dashboard lists them instead. A template is listed when either map
- * (`structured_data.template_types`, `citation.template_kinds`) lacks it.
+ * (`structured_data.template_types`, `citation.template_kinds`) lacks it,
+ * unless it is dispatched by resource class (`class_dispatch.templates`).
  */
 final class TemplateCoverage
 {
     /**
      * @param array<int|string,string> $templateTypes schema.org type per template id
      * @param array<int|string,string> $templateKinds citation kind per template id
+     * @param array<int|string,int|string> $classTemplates templates dispatched by resource class
      */
     public function __construct(
         private readonly Connection $connection,
         private readonly array $templateTypes,
         private readonly array $templateKinds,
         private readonly ?LoggerInterface $logger = null,
+        private readonly array $classTemplates = [],
     ) {
     }
 
@@ -54,6 +57,9 @@ final class TemplateCoverage
         $out = [];
         foreach ($rows as $row) {
             $id = (int) $row['id'];
+            if (in_array($id, array_map('intval', $this->classTemplates), true)) {
+                continue;
+            }
             $missing = [];
             if (!isset($this->templateTypes[$id])) {
                 $missing[] = 'schema.org type';

@@ -684,6 +684,21 @@ final class StructuredDataTest extends TestCase
         $this->assertSame(null, $trail->trail($view, $unsorted, $site, null), 'no page in the site');
     }
 
+    /** On a template dispatched by class (the ICDL bibliography's), the resource class picks the @type. */
+    public function testATemplateDispatchedByClassTakesItsTypeFromTheResourceClass(): void
+    {
+        $builder = new StructuredData([4 => 'Person'], 'CreativeWork', null, null, [], null, [
+            'templates' => [40],
+            'types' => ['bibo:AcademicArticle' => 'ScholarlyArticle', 'bibo:Webpage' => 'WebPage'],
+        ]);
+
+        $this->assertSame('ScholarlyArticle', $builder->typeFor(new ItemRepresentation('An article', 40, null, [], null, 1, 'bibo:AcademicArticle')));
+        $this->assertSame('WebPage', $builder->typeFor(new ItemRepresentation('A page', 40, null, [], null, 1, 'bibo:Webpage')));
+        $this->assertSame('CreativeWork', $builder->typeFor(new ItemRepresentation('Unnamed class', 40, null, [], null, 1, 'bibo:Patent')));
+        $this->assertSame('CreativeWork', $builder->typeFor(new ItemRepresentation('No class', 40)));
+        $this->assertSame('Person', $builder->typeFor(new ItemRepresentation('A person', 4, null, [], null, 1, 'bibo:Webpage')));
+    }
+
     /** A record without a template takes the default type, without a null array key (deprecated in PHP 8.5). */
     public function testARecordWithoutATemplateTakesTheDefaultTypeQuietly(): void
     {

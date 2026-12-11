@@ -17,6 +17,11 @@ use Omeka\Api\Representation\AbstractResourceEntityRepresentation;
  *
  * A template_kinds value that is not a known kind (a config typo) resolves to
  * the default rather than to a kind nothing handles.
+ *
+ * The exception is a template listed in `dre_seo.class_dispatch.templates`,
+ * which holds every kind of work (the ICDL bibliography's one template): its
+ * records resolve by resource class through `class_dispatch.kinds`, and to the
+ * default for a class not named there.
  */
 final class CitationKindMap
 {
@@ -25,12 +30,31 @@ final class CitationKindMap
 
     private readonly CitationKind $default;
 
+    /** @var array<int,true> templates dispatched by resource class */
+    private array $classTemplates = [];
+
+    /** @var array<string,CitationKind> class term => kind, for those templates */
+    private array $byClassTerm = [];
+
     /**
      * @param array<int|string,string> $templateKinds resource template id => kind name
+     * @param array<int|string,int|string> $classTemplates templates dispatched by resource class
+     * @param array<string,string> $classKinds resource class term => kind name, for those templates
      */
-    public function __construct(array $templateKinds, string $defaultKind = 'item')
+    public function __construct(array $templateKinds, string $defaultKind = 'item', array $classTemplates = [], array $classKinds = [])
     {
         $this->default = CitationKind::tryFrom($defaultKind) ?? CitationKind::Item;
+        foreach ($classTemplates as $templateId) {
+            if ((int) $templateId > 0) {
+                $this->classTemplates[(int) $templateId] = true;
+            }
+        }
+        foreach ($classKinds as $term => $kind) {
+            $resolved = CitationKind::tryFrom((string) $kind);
+            if ($resolved !== null) {
+                $this->byClassTerm[(string) $term] = $resolved;
+            }
+        }
         foreach ($templateKinds as $templateId => $kind) {
             $resolved = CitationKind::tryFrom((string) $kind);
             if ($resolved !== null) {
@@ -47,10 +71,24 @@ final class CitationKindMap
             : ($this->byTemplateId[$templateId] ?? $this->default);
     }
 
-    /** The kind for a resource, read from its resource template. */
+    /**
+     * The kind for a resource, read from its resource template, or from its
+     * resource class on a template dispatched by class.
+     */
     public function forResource(?AbstractResourceEntityRepresentation $resource): CitationKind
     {
-        return $this->forTemplateId(self::templateId($resource));
+        $templateId = self::templateId($resource);
+        if ($resource !== null && $templateId !== null && isset($this->classTemplates[$templateId])) {
+            $class = $resource->resourceClass();
+            return ($class ? ($this->byClassTerm[$class->term()] ?? null) : null) ?? $this->default;
+        }
+        return $this->forTemplateId($templateId);
+    }
+
+    /** Whether the template's records are dispatched by resource class. */
+    public function dispatchesByClass(?int $templateId): bool
+    {
+        return $templateId !== null && isset($this->classTemplates[$templateId]);
     }
 
     /**

@@ -17,7 +17,15 @@ final class FixedItem extends ItemRepresentation
         private readonly string $itemTitle,
         private readonly bool $public = true,
         private readonly ?\DateTime $modifiedAt = null,
+        /** @var array<int,FixedSite> the sites that hold the item, by id */
+        private readonly array $siteList = [],
     ) {
+    }
+
+    /** @return array<int,FixedSite> */
+    public function sites(): array
+    {
+        return $this->siteList;
     }
 
     public function id(): int
