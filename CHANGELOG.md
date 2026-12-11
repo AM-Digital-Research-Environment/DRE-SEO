@@ -9,6 +9,8 @@ GitHub release and shipped no installable asset.
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-11
+
 ### Changed
 
 - **The ICDL template is typed by class out of the box.** `class_dispatch.templates` now ships with template 35, "ICDL bibliographic record", which the ICDL import created on AMIRA for the separate `icdl` site, so its records get the schema.org type and citation kind of their resource class without a `local.config.php` entry. The template fixture names it under a new `class_dispatched` group, so the daily Templates check matches the live site again, and a test keeps that group and the config in step.
@@ -924,7 +926,8 @@ falls back to the 0.12 behaviour without it, and works with its 0.2.0 helper.
 Injection uses Omeka's head placeholder helpers via `view.show` / `view.layout` listeners —
 no theme edits, no third-party Composer dependencies, no database tables.
 
-[Unreleased]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.4.1...HEAD
+[1.4.1]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.1.2...v1.2.0
