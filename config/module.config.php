@@ -35,6 +35,7 @@ return $instance + [
             Service\Pinger::class           => Service\PingerFactory::class,
             Service\PingQueue::class        => Service\PingQueueFactory::class,
             Service\DefaultSite::class      => Service\DefaultSiteFactory::class,
+            Service\SiteScope::class        => Service\SiteScopeFactory::class,
             Service\ResourceSummary::class  => Service\ResourceSummaryFactory::class,
             Service\Signposting::class      => Service\SignpostingFactory::class,
             // The DRE Linked Data module's resource URIs, when it is installed.
@@ -166,6 +167,58 @@ return $instance + [
                 ],
             ],
 
+            // ── Per-site sitemaps under /s/{site-slug}/sitemap*.xml for
+            // secondary sites (the default site keeps its host-root /sitemap.xml).
+            'site' => [
+                'child_routes' => [
+                    'dre-seo-sitemap' => [
+                        'type'    => Literal::class,
+                        'options' => [
+                            'route'    => '/sitemap.xml',
+                            'defaults' => [
+                                '__NAMESPACE__' => 'DRESeo\Controller',
+                                'controller'    => Controller\SitemapController::class,
+                                'action'        => 'index',
+                            ],
+                        ],
+                    ],
+                    'dre-seo-sitemap-pages' => [
+                        'type'    => Literal::class,
+                        'options' => [
+                            'route'    => '/sitemap-pages.xml',
+                            'defaults' => [
+                                '__NAMESPACE__' => 'DRESeo\Controller',
+                                'controller'    => Controller\SitemapController::class,
+                                'action'        => 'pages',
+                            ],
+                        ],
+                    ],
+                    'dre-seo-sitemap-item-sets' => [
+                        'type'    => Literal::class,
+                        'options' => [
+                            'route'    => '/sitemap-item-sets.xml',
+                            'defaults' => [
+                                '__NAMESPACE__' => 'DRESeo\Controller',
+                                'controller'    => Controller\SitemapController::class,
+                                'action'        => 'itemSets',
+                            ],
+                        ],
+                    ],
+                    'dre-seo-sitemap-items' => [
+                        'type'    => Segment::class,
+                        'options' => [
+                            'route'       => '/sitemap-items-:chunk.xml',
+                            'constraints' => ['chunk' => '\d+'],
+                            'defaults'    => [
+                                '__NAMESPACE__' => 'DRESeo\Controller',
+                                'controller'    => Controller\SitemapController::class,
+                                'action'        => 'items',
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+
             // ── Admin: SEO dashboard + static-page table.
             'admin' => [
                 'child_routes' => [
@@ -193,6 +246,25 @@ return $instance + [
                                 'options' => [
                                     'route'    => '/regenerate',
                                     'defaults' => ['action' => 'regenerate'],
+                                ],
+                            ],
+                        ],
+                    ],
+                    'site' => [
+                        'child_routes' => [
+                            'slug' => [
+                                'child_routes' => [
+                                    'dre-seo-pages' => [
+                                        'type'    => Literal::class,
+                                        'options' => [
+                                            'route'    => '/dre-seo-pages',
+                                            'defaults' => [
+                                                '__NAMESPACE__' => 'DRESeo\Controller\Admin',
+                                                'controller'    => Controller\Admin\SeoController::class,
+                                                'action'        => 'sitePages',
+                                            ],
+                                        ],
+                                    ],
                                 ],
                             ],
                         ],
@@ -233,6 +305,15 @@ return $instance + [
                     ['route' => 'admin/dre-seo/pages', 'label' => 'Static pages'], // @translate
                     ['route' => 'admin/dre-seo/regenerate', 'visible' => false],
                 ],
+            ],
+        ],
+        'site' => [
+            [
+                'label'         => 'SEO pages', // @translate
+                'route'         => 'admin/site/slug/dre-seo-pages',
+                'action'        => 'sitePages',
+                'resource'      => Controller\Admin\SeoController::class,
+                'useRouteMatch' => true,
             ],
         ],
     ],

@@ -66,7 +66,7 @@ final class XmlCache
     }
 
     /** @param callable():string $build */
-    public function remember(string $key, int $ttl, callable $build): SitemapDocument
+    public function remember(string $key, int $ttl, callable $build, ?int $siteId = null): SitemapDocument
     {
         if ($this->directory === null || $ttl <= 0) {
             return new SitemapDocument($build(), time());
@@ -93,16 +93,16 @@ final class XmlCache
                 }
                 usleep(50000);
             }
-            $generation = $this->generation();
+            $generation = $this->generation($siteId);
             clearstatcache(true, $file);
             $mtime = is_file($file) ? filemtime($file) : false;
             $cached = $mtime !== false ? @file_get_contents($file) : false;
-            if ($generation !== $this->generation() || @file_get_contents($file . '.generation') !== $generation) {
+            if ($generation !== $this->generation($siteId) || @file_get_contents($file . '.generation') !== $generation) {
                 $cached = false;
             }
             if (
                 $cached !== false && $cached !== '' && time() - $mtime < $ttl
-                && !$this->settledChangeSince($this->freshAt($file, $mtime))
+                && !$this->settledChangeSince($this->freshAt($file, $mtime), $siteId)
             ) {
                 return new SitemapDocument($cached, $mtime);
             }
@@ -117,7 +117,7 @@ final class XmlCache
                 if (
                     !$error instanceof \OutOfRangeException
                     && $cached !== false && $cached !== '' && $mtime !== false
-                    && time() - $mtime < $ttl + self::STALE_GRACE && $generation === $this->generation()
+                    && time() - $mtime < $ttl + self::STALE_GRACE && $generation === $this->generation($siteId)
                 ) {
                     $this->logger->warn('DRESeo: serving the expired sitemap after a generation failure.', [
                         'file' => $file,
@@ -127,7 +127,7 @@ final class XmlCache
                 }
                 throw $error;
             }
-            $this->publish($file, $xml, $generation, $startedAt);
+            $this->publish($file, $xml, $generation, $startedAt, $siteId);
             return new SitemapDocument($xml, time());
         } finally {
             flock($lock, LOCK_UN);
@@ -136,12 +136,12 @@ final class XmlCache
     }
 
     /**
-     * Record that the site changed, for documents built before now to go
-     * stale once it has settled (see the class comment). One small write, so
-     * a save of every record in a sync costs nothing more. Failures are
-     * logged, not thrown — the save that recorded it must not fail over it.
+     * Record that a site (or the whole installation when `$siteId` is null)
+     * changed, for documents built before now to go stale once it has settled.
+     * One small write, so a save of every record in a sync costs nothing more.
+     * Failures are logged, not thrown — the save that recorded it must not fail.
      */
-    public function markChanged(): void
+    public function markChanged(?int $siteId = null): void
     {
         if ($this->directory === null) {
             return;
@@ -149,7 +149,10 @@ final class XmlCache
         if (!is_dir($this->directory) && !@mkdir($this->directory, 0775, true) && !is_dir($this->directory)) {
             return;
         }
-        if (@file_put_contents($this->directory . '/changed', (string) time(), LOCK_EX) === false) {
+        $target = ($siteId !== null && $siteId > 0)
+            ? $this->directory . '/changed-' . $siteId
+            : $this->directory . '/changed';
+        if (@file_put_contents($target, (string) time(), LOCK_EX) === false) {
             $this->logger->warn('DRESeo: failed to record a sitemap change.', [
                 'cache_dir' => $this->directory,
             ]);
@@ -157,12 +160,12 @@ final class XmlCache
     }
 
     /**
-     * Invalidate every cached document: a new generation, and on the first
-     * clear since this request last stored a document, the documents deleted.
-     * Failures are logged, not thrown — a save that triggered the clear must
-     * not fail over it.
+     * Invalidate every cached document (or only one site's documents when
+     * `$siteId` is given): a new generation, and on the first clear since this
+     * request last stored a document, the documents deleted. Failures are
+     * logged, not thrown — a save that triggered the clear must not fail.
      */
-    public function clear(): void
+    public function clear(?int $siteId = null): void
     {
         if ($this->directory === null || !is_dir($this->directory)) {
             return;
@@ -172,12 +175,22 @@ final class XmlCache
             return;
         }
         try {
-            if (@file_put_contents($this->directory . '/generation', bin2hex(random_bytes(16))) === false) {
+            $genFile = ($siteId !== null && $siteId > 0)
+                ? $this->directory . '/generation-' . $siteId
+                : $this->directory . '/generation';
+            if (@file_put_contents($genFile, bin2hex(random_bytes(16))) === false) {
                 $this->logger->warn('DRESeo: failed to invalidate the sitemap cache generation.', [
                     'cache_dir' => $this->directory,
                 ]);
             }
-            if (!$this->cleared) {
+            if ($siteId !== null && $siteId > 0) {
+                $pattern = $this->directory . '/site-' . $siteId . '-*.xml';
+                foreach (glob($pattern) ?: [] as $file) {
+                    @unlink($file);
+                    @unlink($file . '.generation');
+                    @unlink($file . '.fresh');
+                }
+            } elseif (!$this->cleared) {
                 $files = glob($this->directory . '/*.xml');
                 if ($files === false) {
                     $this->logger->warn('DRESeo: failed to list sitemap cache files.', [
@@ -193,8 +206,8 @@ final class XmlCache
                     @unlink($file . '.generation');
                     @unlink($file . '.fresh');
                 }
+                $this->cleared = true;
             }
-            $this->cleared = true;
         } finally {
             flock($guard, LOCK_UN);
             fclose($guard);
@@ -230,14 +243,19 @@ final class XmlCache
      * — unless a clear made another generation current while it was being
      * built, in which case it is already out of date and nothing is stored.
      */
-    private function publish(string $file, string $xml, string $generation, int $startedAt): void
-    {
+    private function publish(
+        string $file,
+        string $xml,
+        string $generation,
+        int $startedAt,
+        ?int $siteId = null
+    ): void {
         $guard = $this->lockGeneration();
         if ($guard === null) {
             return;
         }
         try {
-            if ($generation !== $this->generation()) {
+            if ($generation !== $this->generation($siteId)) {
                 return;
             }
             $temporary = @tempnam((string) $this->directory, 'sitemap-');
@@ -290,9 +308,13 @@ final class XmlCache
      * gone QUIET_PERIOD seconds since the last one. A change in the second the
      * document was built counts, at the cost of at most one extra rebuild.
      */
-    private function settledChangeSince(int $builtAt): bool
+    private function settledChangeSince(int $builtAt, ?int $siteId = null): bool
     {
         $changed = (int) @file_get_contents($this->directory . '/changed');
+        if ($siteId !== null && $siteId > 0) {
+            $siteChanged = (int) @file_get_contents($this->directory . '/changed-' . $siteId);
+            $changed = max($changed, $siteChanged);
+        }
         return $changed > 0 && $changed >= $builtAt && time() - $changed >= self::QUIET_PERIOD;
     }
 
@@ -307,9 +329,14 @@ final class XmlCache
         return $startedAt > 0 ? min($startedAt, $mtime) : $mtime;
     }
 
-    private function generation(): string
+    private function generation(?int $siteId = null): string
     {
-        return (string) @file_get_contents($this->directory . '/generation');
+        $global = (string) @file_get_contents($this->directory . '/generation');
+        if ($siteId !== null && $siteId > 0) {
+            $siteGen = (string) @file_get_contents($this->directory . '/generation-' . $siteId);
+            return $global . ':' . $siteGen;
+        }
+        return $global;
     }
 
     private function path(string $key): string

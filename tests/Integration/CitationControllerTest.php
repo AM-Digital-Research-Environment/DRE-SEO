@@ -39,11 +39,13 @@ final class CitationControllerTest extends OmekaTestCase
         parent::setUp();
 
         $this->items = [
-            7 => new FixedItem(7, 'A public record', true, new \DateTime('2026-03-04 05:06:07 UTC')),
+            7 => new FixedItem(7, 'A public record', true, new \DateTime('2026-03-04 05:06:07 UTC'), [1 => new FixedSite()]),
             8 => new FixedItem(8, 'A private record', false),
             // An ICDL record: held by its own site only, not the default one.
             70 => new FixedItem(70, 'An ICDL record', true, null, [3 => new FixedSite(3, 'icdl', 'ICDL')]),
             71 => new FixedItem(71, 'A shared record', true, null, [3 => new FixedSite(3, 'icdl', 'ICDL'), 1 => new FixedSite()]),
+            72 => new FixedItem(72, 'A private-site record', true, null, [4 => new FixedSite(4, 'draft', 'Draft', false)]),
+            73 => new FixedItem(73, 'An unassigned record', true, null, []),
         ];
         $api = $this->createStub(Manager::class);
         $api->method('read')->willReturnCallback(function (string $resource, $id): ApiResponse {
@@ -106,6 +108,9 @@ final class CitationControllerTest extends OmekaTestCase
 
         $shared = json_decode($this->dispatch(71, 'csljson')->getContent(), true);
         $this->assertSame('https://example.test/s/amira/item/71', $shared[0]['URL'] ?? null, 'the default site wins when it holds the record');
+
+        $this->assertSame(404, $this->dispatch(72, 'csljson')->getStatusCode(), 'an item held only by a private site is not cited under the default site');
+        $this->assertSame(404, $this->dispatch(73, 'csljson')->getStatusCode(), 'an item held by no site is not cited');
     }
 
     public function testAConditionalRequestForTheCurrentCopyIsAnswered304WithoutABody(): void
@@ -132,7 +137,7 @@ final class CitationControllerTest extends OmekaTestCase
 
         // A linked author's corrected name changes the citation, not the cited
         // item's modification time: the same item, the same date, a new body.
-        $this->items[7] = new FixedItem(7, 'A corrected record', true, new \DateTime('2026-03-04 05:06:07 UTC'));
+        $this->items[7] = new FixedItem(7, 'A corrected record', true, new \DateTime('2026-03-04 05:06:07 UTC'), [1 => new FixedSite()]);
         // A later request, which builds its citations afresh: CitationData
         // keeps what it built for the rest of its own request.
         $this->services->setService(CitationData::class, $this->services->build(CitationData::class));

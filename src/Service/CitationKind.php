@@ -46,6 +46,7 @@ enum CitationKind: string
     case Thesis = 'thesis';
     case Report = 'report';
     case Post = 'post';
+    case Webpage = 'webpage';
     case Dataset = 'dataset';
     case Podcast = 'podcast';
     case Video = 'video';
@@ -104,7 +105,7 @@ enum CitationKind: string
     public function isPartOfWork(): bool
     {
         return match ($this) {
-            self::Article, self::Conference, self::Chapter, self::Post, self::Podcast => true,
+            self::Article, self::Conference, self::Chapter, self::Post, self::Webpage, self::Podcast => true,
             default => false,
         };
     }
@@ -125,6 +126,7 @@ enum CitationKind: string
             self::Thesis => 'thesis',
             self::Report => 'report',
             self::Post => 'post-weblog',
+            self::Webpage => 'webpage',
             self::Dataset => 'dataset',
             self::Podcast => 'broadcast',
             self::Video => 'motion_picture',
@@ -149,7 +151,7 @@ enum CitationKind: string
             self::Book => 'book',
             self::Thesis => 'phdthesis',
             self::Report => 'techreport',
-            self::Post => 'online',
+            self::Post, self::Webpage => 'online',
             self::Dataset => 'dataset',
             default => 'misc',
         };
@@ -171,6 +173,7 @@ enum CitationKind: string
             self::Thesis => 'THES',
             self::Report => 'RPRT',
             self::Post => 'BLOG',
+            self::Webpage => 'ELEC',
             self::Dataset => 'DATA',
             self::Podcast => 'SOUND',
             self::Video => 'VIDEO',
@@ -194,6 +197,7 @@ enum CitationKind: string
             self::Thesis => 'thesis',
             self::Report => 'report',
             self::Post => 'blogPost',
+            self::Webpage => 'webpage',
             self::Dataset => 'dataset',
             self::Podcast => 'podcast',
             self::Video => 'videoRecording',

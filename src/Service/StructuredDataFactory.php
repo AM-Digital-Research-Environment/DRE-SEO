@@ -39,6 +39,7 @@ final class StructuredDataFactory implements FactoryInterface
                 'templates' => (array) ($all['class_dispatch']['templates'] ?? []),
                 'types' => (array) ($all['class_dispatch']['types'] ?? []),
             ],
+            $container->get(SiteScope::class),
         );
     }
 }

@@ -6,8 +6,8 @@ namespace DRESeo\View\Helper;
 use DRESeo\Service\CitationData;
 use DRESeo\Service\CitationExport;
 use DRESeo\Service\CitationFormatter;
-use DRESeo\Service\CitationKindMap;
 use DRESeo\Service\LinkedDataIdentity;
+use DRESeo\Service\SiteScope;
 use DRESeo\Service\ViewLocale;
 use Laminas\View\Helper\AbstractHelper;
 use Laminas\View\Renderer\PhpRenderer;
@@ -79,6 +79,7 @@ class Citation extends AbstractHelper
         private readonly bool $enabled,
         private readonly string $curatedLabel = 'As catalogued',
         private readonly ?LinkedDataIdentity $identity = null,
+        private readonly ?SiteScope $siteScope = null,
     ) {
     }
 
@@ -90,7 +91,7 @@ class Citation extends AbstractHelper
         if (!$this->enabled) {
             return null;
         }
-        $isWork = $this->citationData->isCitable(CitationKindMap::templateId($item));
+        $isWork = $this->citationData->isCitableResource($item);
 
         /** @var PhpRenderer $view */
         $view = $this->getView();
@@ -98,7 +99,7 @@ class Citation extends AbstractHelper
         // The URL a citation carries is the record's persistent identifier —
         // its Linked Data URI — else its page.
         $url = $this->identity?->uri($item) ?? $this->itemUrl($item, $site);
-        $record = $this->citationData->build($item, $url, $site?->title());
+        $record = $this->citationData->build($item, $url, $site?->title(), $this->siteScope?->publisherName($site));
 
         $locale = ViewLocale::forCitation($view);
 

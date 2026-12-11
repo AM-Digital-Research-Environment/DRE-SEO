@@ -10,9 +10,11 @@ use DRESeo\Service\PageSeoStore;
 use DRESeo\Service\PingRepository;
 use DRESeo\Service\ProjectResolver;
 use DRESeo\Service\SettingsGate;
+use DRESeo\Service\SiteScope;
 use DRESeo\Service\SitemapGenerator;
 use DRESeo\Service\TemplateCoverage;
 use Laminas\Http\Request as HttpRequest;
+use Laminas\Http\Response as HttpResponse;
 use Laminas\Mvc\Controller\AbstractActionController;
 use Laminas\View\Model\ViewModel;
 use Omeka\Api\Manager as ApiManager;
@@ -33,6 +35,7 @@ class SeoController extends AbstractActionController
         private readonly ?ProjectResolver $projects = null,
         private readonly ?PingRepository $pingRepository = null,
         private readonly ?TemplateCoverage $templates = null,
+        private readonly ?SiteScope $siteScope = null,
     ) {
     }
 
@@ -48,8 +51,11 @@ class SeoController extends AbstractActionController
         $confirmForm = $this->getForm(\Omeka\Form\ConfirmForm::class);
         $confirmForm->setButtonLabel('Regenerate'); // @translate
 
+        $siteRows = $this->siteRows();
+
         $view = new ViewModel([
             'site'           => $site,
+            'siteRows'       => $siteRows,
             'gscConfigured'  => $this->settings->text('dre_seo_gsc_verification') !== '',
             'jsonLdEnabled'  => $this->settings->isOn('dre_seo_jsonld_enabled', true),
             'citationEnabled' => $this->settings->isOn('dre_seo_citation_meta', true),
@@ -63,6 +69,7 @@ class SeoController extends AbstractActionController
             'queueCounts'    => $this->queueCounts(),
             // Null when there is nothing to check against or the query fails.
             'unmappedTemplates' => $this->templates?->unmapped(),
+            'unmappedClasses'   => $this->templates?->unmappedClasses(),
             'sitemapUrl'     => $hostUrl ? $hostUrl . '/sitemap.xml' : '',
             'robotsUrl'      => $hostUrl ? $hostUrl . '/robots.txt' : '',
             // The item sets the sitemap lists: less those redirecting to their project.
@@ -91,11 +98,43 @@ class SeoController extends AbstractActionController
 
     public function pagesAction()
     {
-        $site = $this->resolveSite();
+        $slug = trim((string) $this->params()->fromQuery('site', ''));
+        $site = $slug !== '' ? $this->siteBySlug($slug) : $this->resolveSite();
         if (!$site) {
             $this->messenger()->addError('No site found.'); // @translate
             return $this->redirect()->toRoute('admin/dre-seo');
         }
+        $options = $slug !== '' ? ['query' => ['site' => $site->slug()]] : [];
+        return $this->renderSitePages($site, 'admin/dre-seo/pages', [], $options);
+    }
+
+    /** Sites → {site} → Static pages SEO. */
+    public function sitePagesAction(): ViewModel|HttpResponse
+    {
+        $slug = trim((string) $this->params()->fromRoute('site-slug', ''));
+        $site = $slug !== '' ? $this->siteBySlug($slug) : null;
+        if (!$site) {
+            $this->messenger()->addError('No site found.'); // @translate
+            return $this->redirect()->toRoute('admin/dre-seo');
+        }
+        return $this->renderSitePages(
+            $site,
+            'admin/site/slug/dre-seo-pages',
+            ['site-slug' => $site->slug()],
+            []
+        );
+    }
+
+    /**
+     * @param array<string,mixed> $routeParams
+     * @param array<string,mixed> $routeOptions
+     */
+    private function renderSitePages(
+        SiteRepresentation $site,
+        string $routeName,
+        array $routeParams,
+        array $routeOptions
+    ): ViewModel|HttpResponse {
         $this->pageSeoStore->setSite($site->id());
         $form = $this->getForm(PageSeoForm::class);
         // The pages this user can see: the rows the table shows and saves.
@@ -106,7 +145,7 @@ class SeoController extends AbstractActionController
             // the site's owner and administrators change.
             if (!$site->userIsAllowed('update')) {
                 $this->messenger()->addError('You may not change this site’s settings.'); // @translate
-                return $this->redirect()->toRoute('admin/dre-seo/pages');
+                return $this->redirect()->toRoute($routeName, $routeParams, $routeOptions);
             }
             $post = $this->params()->fromPost();
             $form->setData($post);
@@ -117,18 +156,19 @@ class SeoController extends AbstractActionController
                 );
                 // A page set to noindex leaves the pages sitemap now, not when
                 // the cached copy expires.
-                $this->generator->clearCache();
+                $this->generator->clearCache((int) $site->id());
                 $this->messenger()->addSuccess('Static-page SEO saved.'); // @translate
-                return $this->redirect()->toRoute('admin/dre-seo/pages');
+                return $this->redirect()->toRoute($routeName, $routeParams, $routeOptions);
             }
             $this->messenger()->addError('Invalid form submission.'); // @translate
         }
 
         $view = new ViewModel([
-            'site'      => $site,
-            'pages'     => $pages,
-            'overrides' => $this->pageSeoStore->all(),
-            'form'      => $form,
+            'site'       => $site,
+            'pages'      => $pages,
+            'overrides'  => $this->pageSeoStore->all(),
+            'form'       => $form,
+            'formAction' => $this->url()->fromRoute($routeName, $routeParams, $routeOptions),
         ]);
         return $view->setTemplate('dre-seo/admin/seo/pages');
     }
@@ -138,6 +178,68 @@ class SeoController extends AbstractActionController
     private function resolveSite(): ?SiteRepresentation
     {
         return $this->defaultSite->get();
+    }
+
+    private function siteBySlug(string $slug): ?SiteRepresentation
+    {
+        if ($this->siteScope !== null) {
+            return $this->siteScope->siteBySlug($slug);
+        }
+        try {
+            $site = $this->api->read('sites', ['slug' => $slug])->getContent();
+            return $site instanceof SiteRepresentation ? $site : null;
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /**
+     * Per-site summary rows for the Admin → SEO dashboard.
+     *
+     * @return list<array{
+     *   site:SiteRepresentation,
+     *   isDefault:bool,
+     *   isPublic:bool,
+     *   noindex:bool,
+     *   sitemapIncluded:bool,
+     *   sitemapUrl:string,
+     *   omekaJsonLdEnabled:bool,
+     *   counts:array{items:int,itemSets:int,pages:int},
+     * }>
+     */
+    private function siteRows(): array
+    {
+        if ($this->siteScope === null) {
+            return [];
+        }
+        $rows = [];
+        foreach ($this->siteScope->allSites() as $site) {
+            $siteUrl = $this->siteUrl($site);
+            $hostUrl = $this->hostUrl($site);
+            $isPublic = !method_exists($site, 'isPublic') || (bool) $site->isPublic();
+            $rows[] = [
+                'site'               => $site,
+                'isDefault'          => $this->siteScope->isDefaultSite($site),
+                'isPublic'           => $isPublic,
+                'noindex'            => $this->siteScope->isSiteClosed((int) $site->id()),
+                'sitemapIncluded'    => $this->siteScope->sitemapIncluded($site),
+                'sitemapUrl'         => $this->siteScope->sitemapUrl($site, $hostUrl, $siteUrl),
+                'omekaJsonLdEnabled' => $this->siteScope->hasOmekaJsonLdEnabled($site),
+                'counts'             => $this->generator->counts(
+                    (int) $site->id(),
+                    $this->projects?->redirectsEnabled((int) $site->id()) ?? false
+                ),
+            ];
+        }
+        return $rows;
+    }
+
+    private function siteUrl(SiteRepresentation $site): string
+    {
+        return rtrim(
+            $this->url()->fromRoute('site', ['site-slug' => $site->slug()], ['force_canonical' => true]),
+            '/'
+        );
     }
 
     private function hostUrl(SiteRepresentation $site): string

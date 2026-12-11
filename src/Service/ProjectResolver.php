@@ -120,14 +120,23 @@ final class ProjectResolver
 
     /**
      * The project an item set's page redirects to in this site: its public
-     * project, when the site redirects. Null otherwise.
+     * project, when the site redirects and the project belongs to the site.
+     * Null otherwise.
      */
     public function redirectTarget(ItemSetRepresentation $itemSet, SiteRepresentation $site): ?ItemRepresentation
     {
         if (!$this->redirectsEnabled((int) $site->id())) {
             return null;
         }
-        return $this->projectOfItemSet($itemSet);
+        $project = $this->projectOfItemSet($itemSet);
+        if ($project === null) {
+            return null;
+        }
+        $sites = SiteScope::itemSites($project);
+        if ($sites !== null && !array_key_exists((int) $site->id(), $sites)) {
+            return null;
+        }
+        return $project;
     }
 
     /**

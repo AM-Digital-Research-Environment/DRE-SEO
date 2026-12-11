@@ -9,6 +9,7 @@ use DRESeo\Service\PageSeoStore;
 use DRESeo\Service\ProjectResolver;
 use DRESeo\Service\RobotsTxt;
 use DRESeo\Service\SettingsGate;
+use DRESeo\Service\SiteScope;
 use DRESeo\Service\SitemapGenerator;
 use Laminas\ServiceManager\Factory\FactoryInterface;
 use Psr\Container\ContainerInterface;
@@ -29,6 +30,7 @@ final class SitemapControllerFactory implements FactoryInterface
             $container->get(ProjectResolver::class),
             $container->get('Omeka\Logger'),
             $container->get(RobotsTxt::class),
+            $container->get(SiteScope::class),
         );
     }
 }

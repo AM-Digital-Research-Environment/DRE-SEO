@@ -187,6 +187,25 @@ namespace Omeka\Settings {
     }
 }
 
+namespace Omeka\Api {
+    if (!class_exists(Manager::class)) {
+        class Manager
+        {
+            /** @param array<string,mixed> $data */
+            public function read(string $resource, mixed $id, array $data = []): object
+            {
+                throw new \LogicException('Test double must override read().');
+            }
+
+            /** @param array<string,mixed> $data */
+            public function search(string $resource, array $data = []): object
+            {
+                throw new \LogicException('Test double must override search().');
+            }
+        }
+    }
+}
+
 namespace Omeka\Api\Representation {
     if (!class_exists(ValueRepresentation::class)) {
         class ValueRepresentation
@@ -379,10 +398,19 @@ namespace Omeka\Api\Representation {
             /** @var array<int,ItemSetRepresentation> keyed by id, as Omeka keys them */
             public array $itemSetList = [];
 
+            /** @var array<int,SiteRepresentation>|null null = unwired test double */
+            public ?array $siteList = null;
+
             /** @return array<int,ItemSetRepresentation> */
             public function itemSets(): array
             {
                 return $this->itemSetList;
+            }
+
+            /** @return array<int,SiteRepresentation>|null */
+            public function sites(): ?array
+            {
+                return $this->siteList;
             }
         }
     }
@@ -493,6 +521,20 @@ namespace Omeka\Api\Representation {
                     },
                     $this->siteItemSetIds
                 );
+            }
+
+            public ?string $summaryValue = null;
+
+            public bool $publicValue = true;
+
+            public function summary(): ?string
+            {
+                return $this->summaryValue;
+            }
+
+            public function isPublic(): bool
+            {
+                return $this->publicValue;
             }
 
             /** @var SitePageRepresentation[] the site's pages, public or not */

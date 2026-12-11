@@ -7,6 +7,7 @@ use DRESeo\Service\CitationData;
 use DRESeo\Service\CitationFormatter;
 use DRESeo\Service\LinkedDataIdentity;
 use DRESeo\Service\SettingsGate;
+use DRESeo\Service\SiteScope;
 use DRESeo\View\Helper\Citation;
 use Laminas\ServiceManager\Factory\FactoryInterface;
 use Psr\Container\ContainerInterface;
@@ -30,6 +31,7 @@ final class CitationFactory implements FactoryInterface
             $container->get(SettingsGate::class)->isOn('dre_seo_citation_meta', true),
             (string) ($config['curated_label'] ?? 'As catalogued'),
             $container->get(LinkedDataIdentity::class),
+            $container->get(SiteScope::class),
         );
     }
 }

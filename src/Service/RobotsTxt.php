@@ -41,11 +41,11 @@ final class RobotsTxt
     }
 
     /**
-     * @param string|null $sitemapUrl the Sitemap: line, when the sitemap is served
-     * @param bool        $closed     the staging switch: the whole site is
-     *                                disallowed, and nothing else is said
+     * @param string|list<string>|null $sitemapUrls one or more Sitemap: URLs, when served
+     * @param bool                     $closed      the staging switch: the whole site is
+     *                                              disallowed, and nothing else is said
      */
-    public function render(?string $sitemapUrl, bool $closed = false): string
+    public function render(string|array|null $sitemapUrls, bool $closed = false): string
     {
         $lines = ['User-agent: *'];
         if ($closed) {
@@ -60,9 +60,14 @@ final class RobotsTxt
                 $lines[] = 'Disallow: ' . $path;
             }
         }
-        if ($sitemapUrl !== null && $sitemapUrl !== '') {
+        $urls = is_array($sitemapUrls)
+            ? array_values(array_unique(array_filter($sitemapUrls, static fn ($u): bool => is_string($u) && $u !== '')))
+            : ($sitemapUrls !== null && $sitemapUrls !== '' ? [$sitemapUrls] : []);
+        if ($urls !== []) {
             $lines[] = '';
-            $lines[] = 'Sitemap: ' . $sitemapUrl;
+            foreach ($urls as $url) {
+                $lines[] = 'Sitemap: ' . $url;
+            }
         }
         return implode("\n", $lines) . "\n";
     }

@@ -24,6 +24,7 @@ final class HeadMetadataFactory implements FactoryInterface
             $container->get(Signposting::class),
             $container->get(LinkedDataIdentity::class),
             $container->get(ImageDimensions::class),
+            $container->get(SiteScope::class),
         );
     }
 }

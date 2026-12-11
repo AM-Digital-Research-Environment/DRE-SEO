@@ -13,6 +13,10 @@ msgstr ""
 "Language: \n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+#: view/dre-seo/admin/seo/dashboard.phtml
+msgid "%1$s items, %2$s sets, %3$s pages"
+msgstr ""
+
 #: view/dre-seo/admin/seo/pages.phtml
 msgid "150–160 characters"
 msgstr ""
@@ -33,12 +37,20 @@ msgstr ""
 msgid "Access statement for research items"
 msgstr ""
 
+#: view/dre-seo/admin/seo/dashboard.phtml
+msgid "Actions"
+msgstr ""
+
 #: src/Form/ConfigForm.php
 msgid "Adds Highwire Press (citation_*) and Dublin Core (DC.*) <meta> tags to resource pages so the Zotero Connector, Google Scholar and reference managers capture each item as a proper reference. Also powers the formatted Chicago/APA/MLA citations shown on record pages and the BibTeX/RIS/CSL-JSON downloads at /cite. Recommended."
 msgstr ""
 
 #: src/Form/ConfigForm.php
 msgid "Adds structured data (Person, Place, Organization, CreativeWork/Dataset, scholarly types …) to resource pages for richer search results and Google Dataset Search. With DRE Linked Data installed, each record is identified by its permanent /resource/{id} URI. Recommended. Omeka embeds a second JSON-LD block of its own that contradicts this one; switch it off in the site’s settings (“Disable JSON-LD embed”)."
+msgstr ""
+
+#: src/Form/SiteSettingsElements.php
+msgid "Appended to conditionsOfAccess in research-item JSON-LD on this site. Blank inherits the global access statement."
 msgstr ""
 
 #: src/Form/ConfigForm.php
@@ -51,6 +63,10 @@ msgstr ""
 
 #: view/dre-seo/admin/seo/dashboard.phtml
 msgid "Citation tags (Zotero / Scholar)"
+msgstr ""
+
+#: view/dre-seo/admin/seo/dashboard.phtml
+msgid "Class %1$s (%2$s): %3$s items; no %4$s"
 msgstr ""
 
 #: src/Form/ConfigForm.php
@@ -69,16 +85,33 @@ msgstr ""
 msgid "Default (indexable)"
 msgstr ""
 
+#: src/Form/SiteSettingsElements.php
+msgid "Default (module configuration)"
+msgstr ""
+
 #: src/Form/ConfigForm.php
+#: src/Form/SiteSettingsElements.php
 msgid "Default meta description"
+msgstr ""
+
+#: src/Form/SiteSettingsElements.php
+msgid "Default share image"
 msgstr ""
 
 #: src/Form/ConfigForm.php
 msgid "Default social share image"
 msgstr ""
 
+#: view/dre-seo/admin/seo/dashboard.phtml
+msgid "Disabled"
+msgstr ""
+
 #: src/Form/ConfigForm.php
 msgid "Discourage search engines from indexing the whole site"
+msgstr ""
+
+#: src/Form/SiteSettingsElements.php
+msgid "Discourage search engines from indexing this site"
 msgstr ""
 
 #: view/dre-seo/admin/seo/dashboard.phtml
@@ -93,12 +126,32 @@ msgstr ""
 msgid "Emit schema.org JSON-LD"
 msgstr ""
 
+#: src/Form/SiteSettingsElements.php
+msgid "Emitted as twitter:site on this site’s pages. Blank inherits the global handle; write “none” to omit twitter:site on this site."
+msgstr ""
+
+#: view/dre-seo/admin/seo/dashboard.phtml
+msgid "Enabled (turn off)"
+msgstr ""
+
 #: view/dre-seo/admin/seo/dashboard.phtml
 msgid "Every resource template in use has a schema.org type and a citation kind."
 msgstr ""
 
+#: src/Form/SiteSettingsElements.php
+msgid "Exclude this site"
+msgstr ""
+
+#: view/dre-seo/admin/seo/dashboard.phtml
+msgid "Excluded"
+msgstr ""
+
 #: view/dre-seo/admin/seo/dashboard.phtml
 msgid "Failed URLs are not resent. Once the cause is fixed (the key, the host), re-queue them by running scripts/drain-indexnow.php --retry-failed on the server; the job log says what IndexNow answered."
+msgstr ""
+
+#: src/Form/SiteSettingsElements.php
+msgid "Fallback description for pages of this site without their own description. Blank: uses the site summary, then the global default description."
 msgstr ""
 
 #: view/dre-seo/admin/seo/dashboard.phtml
@@ -114,8 +167,16 @@ msgstr ""
 msgid "Google Search Console verification"
 msgstr ""
 
+#: src/Form/SiteSettingsElements.php
+msgid "Homepage URL of the publisher organisation in this site’s WebSite JSON-LD."
+msgstr ""
+
 #: src/Form/ConfigForm.php
 msgid "How long a generated sitemap is cached before it is rebuilt on the next request. Left blank, the default: 86400 (24h). 0 turns the cache off, and every request builds the sitemap live. Use the “Regenerate” button on Admin → SEO to rebuild immediately."
+msgstr ""
+
+#: src/Form/SiteSettingsElements.php
+msgid "Include this site"
 msgstr ""
 
 #: view/dre-seo/admin/seo/pages.phtml
@@ -134,6 +195,11 @@ msgstr ""
 msgid "IndexNow queue: %1$s pending; %2$s failed (refused, or out of retries)."
 msgstr ""
 
+#: view/dre-seo/admin/seo/dashboard.phtml
+msgid "Indexable"
+msgstr ""
+
+#: view/dre-seo/admin/seo/dashboard.phtml
 #: view/dre-seo/admin/seo/pages.phtml
 msgid "Indexing"
 msgstr ""
@@ -150,6 +216,10 @@ msgstr ""
 msgid "Keeps faceted and paginated browse URLs, search results pages (Omeka’s site search and DRE Search) and any other URL with a query string out of the index — they add little and dilute crawl budget — while crawlers still follow their links to the resource pages. A record paging through its connection lists stays indexable. Recommended."
 msgstr ""
 
+#: src/Form/SiteSettingsElements.php
+msgid "Marks every page of this site noindex, nofollow and leaves it out of sitemaps, robots.txt and IndexNow without affecting other sites on the installation."
+msgstr ""
+
 #: view/dre-seo/admin/seo/pages.phtml
 msgid "Meta description"
 msgstr ""
@@ -162,6 +232,7 @@ msgstr ""
 msgid "No site found."
 msgstr ""
 
+#: view/dre-seo/admin/seo/dashboard.phtml
 #: view/dre-seo/admin/seo/pages.phtml
 msgid "Noindex"
 msgstr ""
@@ -179,6 +250,10 @@ msgstr ""
 msgid "Off"
 msgstr ""
 
+#: view/dre-seo/admin/seo/dashboard.phtml
+msgid "Omeka JSON-LD"
+msgstr ""
+
 #: Module.php
 msgid "Omeka still embeds its own JSON-LD in every record page of “%s”. It describes the record under a different identity (the API URL), includes every value (a thesis’s full text too), and contradicts the schema.org block this module emits. Turn it off under Sites → %s → Settings → “Disable JSON-LD embed”."
 msgstr ""
@@ -188,12 +263,20 @@ msgstr ""
 msgid "On"
 msgstr ""
 
+#: src/Form/SiteSettingsElements.php
+msgid "Open Graph and social-card fallback image for pages of this site without a media image. Blank: falls back to the global share image."
+msgstr ""
+
 #: src/Form/ConfigForm.php
 msgid "Optional. Paste the <meta name=\"msvalidate.01\" …> tag or its token from Bing Webmaster Tools."
 msgstr ""
 
 #: src/Form/ConfigForm.php
 msgid "Optional. The site account, e.g. @AfricaMultiple — emitted as twitter:site."
+msgstr ""
+
+#: src/Form/SiteSettingsElements.php
+msgid "Organisation named as the publisher in this site’s WebSite JSON-LD and entry citations. Blank falls back to the module default."
 msgstr ""
 
 #: view/dre-seo/admin/seo/pages.phtml
@@ -212,12 +295,28 @@ msgstr ""
 msgid "Ping IndexNow when content changes"
 msgstr ""
 
+#: view/dre-seo/admin/seo/dashboard.phtml
+msgid "Private"
+msgstr ""
+
+#: src/Form/SiteSettingsElements.php
+msgid "Publisher URL"
+msgstr ""
+
+#: src/Form/SiteSettingsElements.php
+msgid "Publisher name"
+msgstr ""
+
 #: src/Form/SiteSettingsElements.php
 msgid "Redirect a project’s item set page to the project"
 msgstr ""
 
 #: src/Controller/Admin/SeoController.php
 msgid "Regenerate"
+msgstr ""
+
+#: src/Form/SiteSettingsElements.php
+msgid "Research-item access statement"
 msgstr ""
 
 #: view/dre-seo/admin/seo/dashboard.phtml
@@ -227,8 +326,11 @@ msgstr ""
 #: config/module.config.php
 #: src/Form/SiteSettingsElements.php
 #: view/dre-seo/admin/seo/dashboard.phtml
-#: view/dre-seo/admin/seo/pages.phtml
 msgid "SEO"
+msgstr ""
+
+#: config/module.config.php
+msgid "SEO pages"
 msgstr ""
 
 #: view/dre-seo/admin/seo/pages.phtml
@@ -244,11 +346,23 @@ msgid "Share image (asset ID)"
 msgstr ""
 
 #: view/dre-seo/admin/seo/dashboard.phtml
+msgid "Site"
+msgstr ""
+
+#: view/dre-seo/admin/seo/dashboard.phtml
+msgid "Site settings"
+msgstr ""
+
+#: view/dre-seo/admin/seo/dashboard.phtml
 msgid "Site-wide “discourage indexing” is ON — every page is marked noindex and robots.txt disallows everything. Turn it off in Configure for production."
 msgstr ""
 
 #: view/dre-seo/admin/seo/dashboard.phtml
 msgid "Sitemap"
+msgstr ""
+
+#: src/Form/SiteSettingsElements.php
+msgid "Sitemap and IndexNow"
 msgstr ""
 
 #: src/Controller/Admin/SeoController.php
@@ -257,6 +371,10 @@ msgstr ""
 
 #: src/Form/ConfigForm.php
 msgid "Sitemap cache lifetime (seconds)"
+msgstr ""
+
+#: view/dre-seo/admin/seo/dashboard.phtml
+msgid "Sites"
 msgstr ""
 
 #: src/Form/ConfigForm.php
@@ -305,6 +423,10 @@ msgid "The sitemap is cached, and saving, editing or deleting a record, page, me
 msgstr ""
 
 #: view/dre-seo/admin/seo/dashboard.phtml
+msgid "These resource classes are in use on class-dispatched templates but missing from class_dispatch in config/instance.config.php."
+msgstr ""
+
+#: view/dre-seo/admin/seo/dashboard.phtml
 msgid "These resource templates are in use but missing from the template maps in config/instance.config.php, so their items are described as a generic CreativeWork or cited as a generic document. Add them to structured_data.template_types and citation.template_kinds."
 msgstr ""
 
@@ -316,8 +438,16 @@ msgstr ""
 msgid "Twitter / X @handle"
 msgstr ""
 
+#: src/Form/SiteSettingsElements.php
+msgid "Twitter / X handle"
+msgstr ""
+
 #: src/Form/ConfigForm.php
 msgid "Used on pages that have no description of their own (the home page, browse and search pages). Resource pages derive their own description from the item metadata. Aim for 150–160 characters."
+msgstr ""
+
+#: src/Form/SiteSettingsElements.php
+msgid "Whether this site has its own sitemap, a Sitemap line in robots.txt and IndexNow pings when public and not noindex. Default follows the module configuration (the default site only unless dre_seo.sitemap.sites lists others)."
 msgstr ""
 
 #: src/Form/SiteSettingsElements.php
@@ -334,6 +464,10 @@ msgstr ""
 
 #: view/dre-seo/admin/seo/dashboard.phtml
 msgid "citation kind"
+msgstr ""
+
+#: view/dre-seo/admin/seo/dashboard.phtml
+msgid "default"
 msgstr ""
 
 #: view/dre-seo/admin/seo/dashboard.phtml

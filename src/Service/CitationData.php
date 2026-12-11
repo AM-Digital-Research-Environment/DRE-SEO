@@ -107,24 +107,38 @@ final class CitationData
     }
 
     /**
-     * The citation record for an item: a work, or an entry for an authority
-     * record. Memoised per item, URL and database name for the request: the
-     * record panel and the /cite download ask for the same one. (The meta tags
-     * build theirs without the database name, so a record page builds two.)
-     *
-     * @param string|null $url     the item's public (canonical) page URL
-     * @param string|null $archive the database the item is held in (the site title)
+     * Whether an item is a citable *work* (resolving class-dispatched templates
+     * as well as fixed templates).
      */
-    public function build(ItemRepresentation $item, ?string $url = null, ?string $archive = null): CitationRecord
+    public function isCitableResource(ItemRepresentation $item): bool
     {
+        return !$this->kinds->forResource($item)->isAuthorityRecord();
+    }
+
+    /**
+     * The citation record for an item: a work, or an entry for an authority
+     * record. Memoised per item, URL, database name and publisher for the
+     * request: the record panel and the /cite download ask for the same one.
+     *
+     * @param string|null $url       the item's public (canonical) page URL
+     * @param string|null $archive   the database the item is held in (the site title)
+     * @param string|null $publisher per-site database publisher override for entry citations
+     */
+    public function build(
+        ItemRepresentation $item,
+        ?string $url = null,
+        ?string $archive = null,
+        ?string $publisher = null
+    ): CitationRecord {
         $url = ($url !== null && $url !== '') ? $url : null;
         $archive = ($archive !== null && trim($archive) !== '') ? trim($archive) : null;
-        $variant = $url . "\0" . $archive;
+        $publisher = ($publisher !== null && trim($publisher) !== '') ? trim($publisher) : null;
+        $variant = $url . "\0" . $archive . "\0" . $publisher;
         $stamp = $this->stamp($item);
         if ($stamp === null) {
             $records = $this->builtPerObject[$item] ?? [];
             if (!isset($records[$variant])) {
-                $records[$variant] = $this->buildRecord($item, $url, $archive);
+                $records[$variant] = $this->buildRecord($item, $url, $archive, $publisher);
                 $this->builtPerObject[$item] = $records;
             }
             return $records[$variant];
@@ -135,16 +149,20 @@ final class CitationData
             if (count($this->built) >= self::MEMO_SIZE) {
                 array_shift($this->built);
             }
-            $this->built[$key] = $this->buildRecord($item, $url, $archive);
+            $this->built[$key] = $this->buildRecord($item, $url, $archive, $publisher);
         }
 
         return $this->built[$key];
     }
 
-    private function buildRecord(ItemRepresentation $item, ?string $url, ?string $archive): CitationRecord
-    {
+    private function buildRecord(
+        ItemRepresentation $item,
+        ?string $url,
+        ?string $archive,
+        ?string $publisher
+    ): CitationRecord {
         return $this->kinds->forResource($item)->isAuthorityRecord()
-            ? $this->buildEntry($item, $url, $archive)
+            ? $this->buildEntry($item, $url, $archive, $publisher)
             : $this->buildWork($item, $url, $archive);
     }
 
@@ -250,10 +268,15 @@ final class CitationData
      * changed. A curated record changes over time, so that date is the one
      * that tells a reader which state of it was cited.
      */
-    private function buildEntry(ItemRepresentation $item, ?string $url, ?string $archive): CitationRecord
-    {
+    private function buildEntry(
+        ItemRepresentation $item,
+        ?string $url,
+        ?string $archive,
+        ?string $publisherOverride = null
+    ): CitationRecord {
         $kind = $this->kinds->forResource($item);
-        $publisher = $this->publisher !== null && trim($this->publisher) !== '' ? trim($this->publisher) : null;
+        $rawPublisher = $publisherOverride ?? $this->publisher;
+        $publisher = $rawPublisher !== null && trim($rawPublisher) !== '' ? trim($rawPublisher) : null;
 
         return new CitationRecord(
             id: $item->id(),

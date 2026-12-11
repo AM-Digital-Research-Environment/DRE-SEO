@@ -11,6 +11,7 @@ use DRESeo\Service\ProjectResolver;
 use DRESeo\Service\RobotsTxt;
 use DRESeo\Service\SettingsGate;
 use DRESeo\Service\SiteHome;
+use DRESeo\Service\SiteScope;
 use DRESeo\Service\Sitemap\SitemapDocument;
 use DRESeo\Service\SitemapGenerator;
 use Laminas\Http\Response;
@@ -47,6 +48,7 @@ class SitemapController extends AbstractActionController
         private readonly ?ProjectResolver $projects = null,
         private readonly ?LoggerInterface $logger = null,
         private readonly RobotsTxt $robots = new RobotsTxt(),
+        private readonly ?SiteScope $siteScope = null,
     ) {
     }
 
@@ -78,7 +80,8 @@ class SitemapController extends AbstractActionController
             $this->hostUrl($site),
             $site->id(),
             $this->ttl(),
-            $this->projectSetsRedirect($site)
+            $this->projectSetsRedirect($site),
+            $this->childBaseUrl($site)
         ));
     }
 
@@ -157,10 +160,22 @@ class SitemapController extends AbstractActionController
         // The staging switch closes the whole site, and then names no
         // sitemap ({@see sitemapEnabled()}). A crawler that gets a 5xx for
         // robots.txt stops crawling, so a database it cannot read only
-        // leaves the Sitemap line out.
-        $site = $this->defaultSite->get();
+        // leaves the Sitemap lines out.
+        $sitemaps = [];
+        if ($this->sitemapEnabled()) {
+            if ($this->siteScope !== null) {
+                foreach ($this->siteScope->sitemapSites() as $site) {
+                    $sitemaps[] = $this->siteScope->sitemapUrl($site, $this->hostUrl($site), $this->siteUrl($site));
+                }
+            } else {
+                $site = $this->defaultSite->get();
+                if ($site !== null) {
+                    $sitemaps[] = $this->hostUrl($site) . '/sitemap.xml';
+                }
+            }
+        }
         return $this->text($this->robots->render(
-            $this->sitemapEnabled() && $site ? $this->hostUrl($site) . '/sitemap.xml' : null,
+            $sitemaps !== [] ? $sitemaps : null,
             $this->settings->isOn('dre_seo_noindex_site')
         ));
     }
@@ -182,13 +197,43 @@ class SitemapController extends AbstractActionController
     // ─── Helpers ────────────────────────────────────────────────────────────
 
     /**
-     * The site the sitemap speaks for. A database that cannot be read throws,
-     * and {@see onDispatch()} answers 503: a 404 would tell a crawler the
-     * sitemap is gone.
+     * The site the sitemap speaks for: the route's `site-slug` for per-site
+     * sitemaps (`/s/{slug}/sitemap*.xml`), else the default site at the host
+     * root. A database that cannot be read throws, and {@see onDispatch()}
+     * answers 503: a 404 would tell a crawler the sitemap is gone.
      */
     private function resolveSite(): ?SiteRepresentation
     {
-        return $this->defaultSite->resolve();
+        $slug = (string) $this->params()->fromRoute('site-slug', '');
+        if ($slug !== '') {
+            if ($this->siteScope !== null) {
+                $site = $this->siteScope->siteBySlug($slug);
+                return ($site !== null && $this->siteScope->sitemapIncluded($site)) ? $site : null;
+            }
+            $default = $this->defaultSite->resolve();
+            return ($default !== null && (string) $default->slug() === $slug) ? $default : null;
+        }
+        $site = $this->defaultSite->resolve();
+        if ($site === null) {
+            return null;
+        }
+        if ($this->siteScope !== null && !$this->siteScope->sitemapIncluded($site)) {
+            return null;
+        }
+        return $site;
+    }
+
+    /**
+     * Base URL for child sitemap locs inside an index: `/s/{slug}` for per-site
+     * sitemaps, host root for the default site's root `/sitemap.xml`.
+     */
+    private function childBaseUrl(SiteRepresentation $site): string
+    {
+        $slug = (string) $this->params()->fromRoute('site-slug', '');
+        if ($slug !== '' || ($this->siteScope !== null && !$this->siteScope->isDefaultSite($site))) {
+            return $this->siteUrl($site);
+        }
+        return $this->hostUrl($site);
     }
 
     private function siteUrl(SiteRepresentation $site): string

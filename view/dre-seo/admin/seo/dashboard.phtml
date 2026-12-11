@@ -2,6 +2,7 @@
 /**
  * @var \Laminas\View\Renderer\PhpRenderer $this
  * @var \Omeka\Api\Representation\SiteRepresentation|null $site
+ * @var list<array{site:\Omeka\Api\Representation\SiteRepresentation,isDefault:bool,isPublic:bool,noindex:bool,sitemapIncluded:bool,sitemapUrl:string,omekaJsonLdEnabled:bool,counts:array{items:int,itemSets:int,pages:int}}> $siteRows
  * @var bool $gscConfigured
  * @var bool $jsonLdEnabled
  * @var bool $citationEnabled
@@ -15,6 +16,7 @@
  * @var string $robotsUrl
  * @var array{items:int,itemSets:int,pages:int} $counts
  * @var list<array{id:int,label:string,items:int,missing:list<string>}>|null $unmappedTemplates
+ * @var list<array{term:string,label:string,items:int,missing:list<string>}>|null $unmappedClasses
  * @var \Laminas\Form\Form $confirmForm
  */
 
@@ -85,6 +87,77 @@ $configureUrl = $this->url('admin/default', ['controller' => 'module', 'action' 
         <?php endif; ?>
     <?php endif; ?>
 
+    <?php if (!empty($siteRows)): ?>
+    <h2><?php echo $this->escapeHtml($this->translate('Sites')); ?></h2>
+    <table class="tablesaw" data-tablesaw-mode="stack">
+        <thead>
+            <tr>
+                <th><?php echo $this->escapeHtml($this->translate('Site')); ?></th>
+                <th><?php echo $this->escapeHtml($this->translate('Indexing')); ?></th>
+                <th><?php echo $this->escapeHtml($this->translate('Sitemap')); ?></th>
+                <th><?php echo $this->escapeHtml($this->translate('Omeka JSON-LD')); ?></th>
+                <th><?php echo $this->escapeHtml($this->translate('Actions')); ?></th>
+            </tr>
+        </thead>
+        <tbody>
+            <?php foreach ($siteRows as $row): ?>
+                <?php
+                $rowSite = $row['site'];
+                $rowSlug = (string) $rowSite->slug();
+                $rowCounts = $row['counts'];
+                $sitePagesUrl = $this->url('admin/site/slug/dre-seo-pages', ['site-slug' => $rowSlug]);
+                $siteSettingsUrl = $this->url('admin/site/slug/action', ['site-slug' => $rowSlug, 'action' => 'edit']);
+                ?>
+            <tr>
+                <td>
+                    <strong><?php echo $this->escapeHtml($rowSite->title()); ?></strong>
+                    <?php if ($row['isDefault']): ?>
+                        <span>(<?php echo $this->escapeHtml($this->translate('default')); ?>)</span>
+                    <?php endif; ?><br>
+                    <code>/s/<?php echo $this->escapeHtml($rowSlug); ?></code>
+                </td>
+                <td>
+                    <?php if (!$row['isPublic']): ?>
+                        <span class="dre-seo-off"><?php echo $this->escapeHtml($this->translate('Private')); ?></span>
+                    <?php elseif ($row['noindex']): ?>
+                        <span class="dre-seo-off"><?php echo $this->escapeHtml($this->translate('Noindex')); ?></span>
+                    <?php else: ?>
+                        <span class="dre-seo-on"><?php echo $this->escapeHtml($this->translate('Indexable')); ?></span>
+                    <?php endif; ?>
+                </td>
+                <td>
+                    <?php if ($sitemapEnabled && $row['sitemapIncluded']): ?>
+                        <a href="<?php echo $this->escapeHtmlAttr($row['sitemapUrl']); ?>" target="_blank" rel="noopener">
+                            <?php echo $this->escapeHtml($row['sitemapUrl']); ?>
+                        </a><br>
+                        <small><?php echo $this->escapeHtml(sprintf(
+                            $this->translate('%1$s items, %2$s sets, %3$s pages'),
+                            number_format($rowCounts['items']),
+                            number_format($rowCounts['itemSets']),
+                            number_format($rowCounts['pages'])
+                        )); ?></small>
+                    <?php else: ?>
+                        <span class="dre-seo-off"><?php echo $this->escapeHtml($this->translate('Excluded')); ?></span>
+                    <?php endif; ?>
+                </td>
+                <td>
+                    <?php if ($jsonLdEnabled && $row['omekaJsonLdEnabled']): ?>
+                        <span class="dre-seo-off"><?php echo $this->escapeHtml($this->translate('Enabled (turn off)')); ?></span>
+                    <?php else: ?>
+                        <span class="dre-seo-on"><?php echo $this->escapeHtml($this->translate('Disabled')); ?></span>
+                    <?php endif; ?>
+                </td>
+                <td>
+                    <a href="<?php echo $this->escapeHtmlAttr($sitePagesUrl); ?>"><?php echo $this->escapeHtml($this->translate('Static pages')); ?></a>
+                    ·
+                    <a href="<?php echo $this->escapeHtmlAttr($siteSettingsUrl); ?>"><?php echo $this->escapeHtml($this->translate('Site settings')); ?></a>
+                </td>
+            </tr>
+            <?php endforeach; ?>
+        </tbody>
+    </table>
+    <?php endif; ?>
+
     <?php if ($unmappedTemplates !== null): ?>
     <h2><?php echo $this->escapeHtml($this->translate('Resource templates')); ?></h2>
         <?php if ($unmappedTemplates === []): ?>
@@ -103,6 +176,25 @@ $configureUrl = $this->url('admin/default', ['controller' => 'module', 'action' 
                     ? $this->translate('schema.org type')
                     : $this->translate('citation kind'),
                 $template['missing']
+            ))
+        )); ?></li>
+            <?php endforeach; ?>
+    </ul>
+        <?php endif; ?>
+        <?php if (!empty($unmappedClasses)): ?>
+    <p class="messages"><span class="message warning"><?php echo $this->escapeHtml($this->translate('These resource classes are in use on class-dispatched templates but missing from class_dispatch in config/instance.config.php.')); ?></span></p>
+    <ul class="dre-seo-templates">
+            <?php foreach ($unmappedClasses as $class): ?>
+        <li><?php echo $this->escapeHtml(sprintf(
+            $this->translate('Class %1$s (%2$s): %3$s items; no %4$s'),
+            $class['term'],
+            $class['label'] !== '' ? $class['label'] : $this->translate('no label'),
+            number_format($class['items']),
+            implode(', ', array_map(
+                fn (string $map): string => $map === 'schema.org type'
+                    ? $this->translate('schema.org type')
+                    : $this->translate('citation kind'),
+                $class['missing']
             ))
         )); ?></li>
             <?php endforeach; ?>

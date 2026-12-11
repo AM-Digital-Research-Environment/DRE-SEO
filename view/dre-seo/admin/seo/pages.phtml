@@ -5,6 +5,7 @@
  * @var \Omeka\Api\Representation\SitePageRepresentation[] $pages
  * @var array<int,array<string,mixed>> $overrides
  * @var \Laminas\Form\Form $form
+ * @var string|null $formAction
  */
 
 $this->headLink()->appendStylesheet($this->assetUrl('css/admin.css', 'DRESeo'));
@@ -20,11 +21,11 @@ $robotsOptions = [
     'noindex, follow' => $this->translate('Noindex'),
 ];
 
-$form->setAttribute('action', $this->url('admin/dre-seo/pages'));
+$form->setAttribute('action', $formAction ?? $this->url('admin/dre-seo/pages'));
 $form->setAttribute('method', 'post');
 $form->prepare();
 ?>
-<?php echo $this->pageTitle($this->translate('Static-page SEO'), 1, $this->translate('SEO')); ?>
+<?php echo $this->pageTitle($this->translate('Static-page SEO'), 1, $site->title()); ?>
 
 <div class="active section" role="tabpanel">
     <p>

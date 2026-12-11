@@ -9,6 +9,7 @@ use DRESeo\Service\PageSeoStore;
 use DRESeo\Service\PingRepository;
 use DRESeo\Service\ProjectResolver;
 use DRESeo\Service\SettingsGate;
+use DRESeo\Service\SiteScope;
 use DRESeo\Service\SitemapGenerator;
 use DRESeo\Service\TemplateCoverage;
 use Laminas\ServiceManager\Factory\FactoryInterface;
@@ -31,6 +32,7 @@ final class SeoControllerFactory implements FactoryInterface
             $container->get(ProjectResolver::class),
             new PingRepository($container->get('Omeka\Connection')),
             $container->get(TemplateCoverage::class),
+            $container->get(SiteScope::class),
         );
     }
 }

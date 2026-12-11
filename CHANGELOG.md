@@ -9,6 +9,28 @@ GitHub release and shipped no installable asset.
 
 ## [Unreleased]
 
+### Added
+
+- **First-class multi-site SEO support** (`SiteScope`):
+  - **Per-site sitemaps & `robots.txt`:** non-default public sites can opt into their own `/s/{slug}/sitemap.xml` (and child sitemaps) via the per-site **Include in sitemap & IndexNow** setting (`dre_seo_sitemap_include`) or `dre_seo.sitemap.sites`. `/robots.txt` emits one `Sitemap:` line per included site, and `XmlCache` invalidates and settles changes per site.
+  - **Per-site identity & indexing controls:** Sites → *{site}* → Settings → SEO now provides per-site `dre_seo_noindex`, `dre_seo_sitemap_include`, `dre_seo_default_description` (falling back to the Omeka site summary before the global default), `dre_seo_default_share_image`, `dre_seo_twitter_site` (supporting `none`/`-` to suppress an inherited global handle), `dre_seo_publisher_name` / `dre_seo_publisher_url` (used in `WebSite.publisher` JSON-LD and authority entry citations), and `dre_seo_access_statement`.
+  - **Per-site Static-page SEO admin screen:** every site now has its own **Sites → *{site}* → Static pages SEO** route (`admin/site/slug/dre-seo-pages`) as well as `?site=<slug>` support on `admin/dre-seo/pages`, clearing only that site's sitemap cache on save.
+  - **Sites overview on Admin → SEO:** the dashboard now lists every site with its visibility, indexing state, sitemap URL and counts, Omeka core JSON-LD embed status, and direct links to its Static pages SEO and Site settings.
+  - **Foreign-resource 301 redirect (`ForeignResourceRedirect`):** requesting a resource under a site that does not hold it permanently redirects to the sole public site that holds it (priority `-110` on `EVENT_ROUTE`, before project item-set redirects).
+  - **Class-dispatch coverage check (`TemplateCoverage::unmappedClasses()`):** Admin → SEO now also flags resource classes in use on class-dispatched templates (such as template 35) that are missing from `class_dispatch.types` or `class_dispatch.kinds`.
+  - **`CitationKind::Webpage`:** `bibo:Webpage` now maps to a dedicated `webpage` citation kind (CSL `webpage`, BibTeX `@online`, RIS `ELEC`, Zotero `webpage`) instead of `post`.
+
+### Fixed
+
+- **Foreign resources never emit canonical, citation, JSON-LD or Signposting metadata under the wrong site.** When a resource does not belong to the requested site and cannot be uniquely redirected (multiple public sites or private-only), `HeadMetadata` emits `noindex, follow` and skips canonical, `citation_*`, `DC.*`, JSON-LD and Signposting.
+- **Item sets outside an indexed site no longer trigger spurious IndexNow pings.** `ContentChanges` now checks site membership for `ItemSetRepresentation` via `$site->siteItemSets()`, fixing a bug where editing ICDL item sets queued AMIRA URLs.
+- **Private-site and unassigned items return 404 on `/cite/{id}/{format}`** instead of minting a dead default-site URL.
+- **Catalogue `Dataset` JSON-LD no longer leaks onto non-default site homepages** when DRE Linked Data does not specify a `landingPage`.
+- **Valid schema.org `Event` and `VideoObject` output.** `Event` resources now emit `startDate`, `location`, `organizer` and `contributor` instead of `CreativeWork` properties (`author`, `datePublished`), and `VideoObject` degrades to `CreativeWork` when neither a thumbnail, YouTube embed nor video file URL exists.
+- **`ProjectResolver::redirectTarget()` checks site membership** so a sub-site never redirects an item-set page to a project item outside that site.
+- **Core JSON-LD warning checks all sites** (`Module::omekaJsonLdWarning()`), not only the default site, and `Module::uninstall()` cleans up every per-site SEO setting.
+- **`dreCitation()` uses resource-aware `isCitableResource()`** so class-dispatched templates report citability accurately.
+
 ## [1.4.1] - 2026-12-11
 
 ### Changed

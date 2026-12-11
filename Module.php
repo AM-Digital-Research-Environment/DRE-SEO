@@ -41,6 +41,7 @@ use DRESeo\Service\PageSeoStore;
 use DRESeo\Service\LandingPages;
 use DRESeo\Service\ProjectResolver;
 use DRESeo\Service\Signposting;
+use DRESeo\Service\SiteScope;
 use Laminas\EventManager\EventInterface;
 use Laminas\EventManager\SharedEventManagerInterface;
 use Laminas\Http\Header\GenericMultiHeader;
@@ -226,13 +227,20 @@ class Module extends AbstractModule
             // best-effort
         }
         // Drop the site settings too: the static-page overrides, the
-        // breadcrumb landing pages and the project redirect switch.
+        // breadcrumb landing pages, the project redirect switch and per-site
+        // SEO identity / indexing settings.
         try {
             $siteSettings = $services->get('Omeka\Settings\Site');
             $sites = $services->get('Omeka\ApiManager')->search('sites')->getContent();
+            $siteKeys = array_values(array_unique([
+                'dre_seo_pages',
+                LandingPages::SETTING,
+                ProjectResolver::REDIRECT_SETTING,
+                ...Form\SiteSettingsElements::SETTINGS,
+            ]));
             foreach ($sites as $site) {
                 $siteSettings->setTargetId($site->id());
-                foreach (['dre_seo_pages', LandingPages::SETTING, ProjectResolver::REDIRECT_SETTING] as $key) {
+                foreach ($siteKeys as $key) {
                     $siteSettings->delete($key);
                 }
             }
@@ -264,11 +272,21 @@ class Module extends AbstractModule
 
         // After core's route listeners (priority 1) have read the site, and
         // before dispatch: the theme never renders a page that redirects.
-        $event->getApplication()->getEventManager()->attach(
-            MvcEvent::EVENT_ROUTE,
-            [$this, 'redirectProjectItemSet'],
-            -100
-        );
+        // Foreign-resource redirects run first (-110) so a resource requested
+        // under the wrong site goes straight to its sole public site before
+        // project item-set redirects (-100) inspect it.
+        $events = $event->getApplication()->getEventManager();
+        $events->attach(MvcEvent::EVENT_ROUTE, [$this, 'redirectForeignResource'], -110);
+        $events->attach(MvcEvent::EVENT_ROUTE, [$this, 'redirectProjectItemSet'], -100);
+    }
+
+    /**
+     * A resource requested under a site that does not hold it answers 301 with
+     * the sole public site that holds it ({@see Listener\ForeignResourceRedirect}).
+     */
+    public function redirectForeignResource(MvcEvent $event): ?HttpResponse
+    {
+        return (new Listener\ForeignResourceRedirect())($event);
     }
 
     /**
@@ -616,27 +634,42 @@ class Module extends AbstractModule
         if (!$services->get(Service\SettingsGate::class)->isOn('dre_seo_jsonld_enabled', true)) {
             return '';
         }
+        $affected = [];
         try {
-            $site = $services->get(DefaultSite::class)->get();
-            if ($site === null) {
-                return '';
-            }
-            $siteSettings = $services->get('Omeka\Settings\Site');
-            $siteSettings->setTargetId($site->id());
-            // The truthiness test Omeka itself applies to this setting.
-            if ($siteSettings->get('disable_jsonld_embed')) {
-                return '';
+            if ($services->has(SiteScope::class)) {
+                $scope = $services->get(SiteScope::class);
+                foreach ($scope->allSites() as $site) {
+                    if ($scope->hasOmekaJsonLdEnabled($site)) {
+                        $affected[] = $site;
+                    }
+                }
+            } else {
+                $site = $services->get(DefaultSite::class)->get();
+                if ($site !== null) {
+                    $siteSettings = $services->get('Omeka\Settings\Site');
+                    $siteSettings->setTargetId($site->id());
+                    if (!$siteSettings->get('disable_jsonld_embed')) {
+                        $affected[] = $site;
+                    }
+                }
             }
         } catch (\Throwable $e) {
             return '';
         }
+        if ($affected === []) {
+            return '';
+        }
 
-        $message = sprintf(
-            $renderer->translate('Omeka still embeds its own JSON-LD in every record page of “%s”. It describes the record under a different identity (the API URL), includes every value (a thesis’s full text too), and contradicts the schema.org block this module emits. Turn it off under Sites → %s → Settings → “Disable JSON-LD embed”.'), // @translate
-            $site->title(),
-            $site->title()
-        );
-        return '<ul class="messages"><li class="warning">' . $renderer->escapeHtml($message) . '</li></ul>';
+        $items = [];
+        foreach ($affected as $site) {
+            $message = sprintf(
+                $renderer->translate('Omeka still embeds its own JSON-LD in every record page of “%s”. It describes the record under a different identity (the API URL), includes every value (a thesis’s full text too), and contradicts the schema.org block this module emits. Turn it off under Sites → %s → Settings → “Disable JSON-LD embed”.'), // @translate
+                $site->title(),
+                $site->title()
+            );
+            $items[] = '<li class="warning">' . $renderer->escapeHtml($message) . '</li>';
+        }
+        return '<ul class="messages">' . implode('', $items) . '</ul>';
     }
 
     /** @param EventInterface<object|string|null, array<mixed>|object> $event */

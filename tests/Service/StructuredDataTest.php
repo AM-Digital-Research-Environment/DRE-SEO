@@ -505,7 +505,7 @@ final class StructuredDataTest extends TestCase
 
         $this->assertSame('2018-12-07', $builder->forResource($book, new SiteRepresentation(), null, null)['datePublished']);
         $this->assertTrue(!isset($builder->forResource($undated, new SiteRepresentation(), null, null)['datePublished']), 'no year, no date');
-        $videoData = $builder->forResource($video, new SiteRepresentation(), null, null);
+        $videoData = $builder->forResource($video, new SiteRepresentation(), null, 'https://example.test/thumb.jpg');
         $this->assertSame('1905-07-08', $videoData['uploadDate']);
         $this->assertSame('1905-07-08', $videoData['dateCreated']);
     }

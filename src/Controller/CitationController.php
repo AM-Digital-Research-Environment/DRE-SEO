@@ -9,6 +9,7 @@ use DRESeo\Service\CitationExport;
 use DRESeo\Service\DefaultSite;
 use DRESeo\Service\LinkedDataIdentity;
 use DRESeo\Service\SettingsGate;
+use DRESeo\Service\SiteScope;
 use Laminas\Authentication\AuthenticationService;
 use Laminas\Http\Response;
 use Laminas\Mvc\Controller\AbstractActionController;
@@ -51,6 +52,7 @@ class CitationController extends AbstractActionController
         private readonly DefaultSite $defaultSite,
         private readonly AuthenticationService $authentication,
         private readonly ?LinkedDataIdentity $identity = null,
+        private readonly ?SiteScope $siteScope = null,
     ) {
     }
 
@@ -72,7 +74,15 @@ class CitationController extends AbstractActionController
         }
 
         $site = $this->citationSite($item);
-        $record = $this->citationData->build($item, $this->identity?->uri($item) ?? $this->itemUrl($item, $site), $site?->title());
+        if ($site === false) {
+            return $this->respondWithStatus(404);
+        }
+        $record = $this->citationData->build(
+            $item,
+            $this->identity?->uri($item) ?? $this->itemUrl($item, $site),
+            $site?->title(),
+            $this->siteScope?->publisherName($site)
+        );
         $body = $this->citationExport->serialize($record, $format);
         if ($body === null) {
             return $this->respondWithStatus(404);
@@ -109,9 +119,11 @@ class CitationController extends AbstractActionController
     /**
      * The site a downloaded citation names and links to: the default site
      * when it holds the item (or the item cannot say), else the first public
-     * site that does.
+     * site that does. Returns false when the item explicitly belongs only to
+     * private sites (or no site at all), so `/cite` refuses to mint a dead
+     * default-site URL for a private-site record.
      */
-    private function citationSite(ItemRepresentation $item): ?SiteRepresentation
+    private function citationSite(ItemRepresentation $item): SiteRepresentation|null|false
     {
         $default = $this->defaultSite->get();
         try {
@@ -127,7 +139,7 @@ class CitationController extends AbstractActionController
                 return $site;
             }
         }
-        return $default;
+        return false;
     }
 
     /** The citation site's public page URL — the citation's stable canonical. */

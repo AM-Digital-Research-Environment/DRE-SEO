@@ -26,6 +26,10 @@ return [
     'dre_seo' => [
         'sitemap' => [
             'item_chunk_size' => 50000,
+            // Site slugs whose public, non-noindex sites get their own sitemap,
+            // a Sitemap: line in robots.txt and IndexNow pings. Empty = the
+            // default site only (unless a site opts in via Sites → Settings → SEO).
+            'sites'      => [],
             // <priority> and <changefreq> per URL kind (home, section, item,
             // page, browse). Empty by default: Google and Bing both document
             // that they ignore them and read only an accurate <lastmod>. Fill
@@ -171,7 +175,7 @@ return [
                 'bibo:BookSection'          => 'chapter',
                 'bibo:Report'               => 'report',
                 'bibo:Thesis'               => 'thesis',
-                'bibo:Webpage'              => 'post',
+                'bibo:Webpage'              => 'webpage',
                 'bibo:AudioVisualDocument'  => 'video',
                 'bibo:Interview'            => 'item',
                 'bibo:Document'             => 'item',

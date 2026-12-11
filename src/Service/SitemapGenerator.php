@@ -47,30 +47,39 @@ class SitemapGenerator
     // ─── Index ──────────────────────────────────────────────────────────────
 
     /**
-     * @param bool $excludeProjectSets leave out the item sets whose page
+     * @param bool        $excludeProjectSets leave out the item sets whose page
      *        redirects to their project ({@see buildItemSets()})
+     * @param string|null $childBaseUrl       base URL for child sitemap locs;
+     *        defaults to `$hostUrl` (host-root `/sitemap-*.xml`) and is set to
+     *        the site URL (`/s/{slug}`) for per-site sitemaps
      */
-    public function buildIndex(string $hostUrl, int $siteId, int $ttl, bool $excludeProjectSets = false): SitemapDocument
-    {
-        $cacheKey = $this->cacheKey($siteId, 'index', $hostUrl, (string) $this->chunkSize(), $excludeProjectSets ? 'projects-out' : '');
-        return $this->cache->remember($cacheKey, $ttl, function () use ($hostUrl, $siteId, $excludeProjectSets): string {
+    public function buildIndex(
+        string $hostUrl,
+        int $siteId,
+        int $ttl,
+        bool $excludeProjectSets = false,
+        ?string $childBaseUrl = null
+    ): SitemapDocument {
+        $base = rtrim($childBaseUrl ?? $hostUrl, '/');
+        $cacheKey = $this->cacheKey($siteId, 'index', $base, (string) $this->chunkSize(), $excludeProjectSets ? 'projects-out' : '');
+        return $this->cache->remember($cacheKey, $ttl, function () use ($base, $siteId, $excludeProjectSets): string {
             // Each child's lastmod is the latest change among the URLs it
             // lists. The generation time would change on every rebuild, and
             // Google and Bing both stop trusting a lastmod that does.
             $children = [
-                ['loc' => $hostUrl . '/sitemap-pages.xml', 'lastmod' => UrlsetWriter::w3cDate($this->repository->latestPageChange($siteId))],
-                ['loc' => $hostUrl . '/sitemap-item-sets.xml', 'lastmod' => UrlsetWriter::w3cDate($this->repository->latestItemSetChange($siteId, $excludeProjectSets))],
+                ['loc' => $base . '/sitemap-pages.xml', 'lastmod' => UrlsetWriter::w3cDate($this->repository->latestPageChange($siteId))],
+                ['loc' => $base . '/sitemap-item-sets.xml', 'lastmod' => UrlsetWriter::w3cDate($this->repository->latestItemSetChange($siteId, $excludeProjectSets))],
             ];
             $size = $this->chunkSize();
             $chunks = max(1, (int) ceil($this->repository->countItems($siteId) / $size));
             for ($i = 1; $i <= $chunks; $i++) {
                 $children[] = [
-                    'loc' => $hostUrl . '/sitemap-items-' . $i . '.xml',
+                    'loc' => $base . '/sitemap-items-' . $i . '.xml',
                     'lastmod' => UrlsetWriter::w3cDate($this->repository->latestItemChange($siteId, ($i - 1) * $size, $size)),
                 ];
             }
             return $this->writer->renderIndex($children);
-        });
+        }, $siteId);
     }
 
     // ─── Child sitemaps ───────────────────────────────────────────────────
@@ -147,7 +156,7 @@ class SitemapGenerator
             }
 
             return $this->writer->renderUrlset($urls);
-        });
+        }, $siteId);
     }
 
     /**
@@ -169,7 +178,7 @@ class SitemapGenerator
                 ];
             }
             return $this->writer->renderUrlset($urls);
-        });
+        }, $siteId);
     }
 
     /**
@@ -197,7 +206,7 @@ class SitemapGenerator
                 ];
             }
             return $this->writer->renderUrlset($urls);
-        });
+        }, $siteId);
     }
 
     public function itemChunkCount(int $siteId): int
@@ -221,16 +230,16 @@ class SitemapGenerator
         ];
     }
 
-    /** Invalidate every cached document now (the dashboard's Regenerate, the static-page overrides). */
-    public function clearCache(): void
+    /** Invalidate every cached document (or only one site's documents) now. */
+    public function clearCache(?int $siteId = null): void
     {
-        $this->cache->clear();
+        $this->cache->clear($siteId);
     }
 
-    /** Record a content change, for the cache to rebuild once changes have settled. */
-    public function markChanged(): void
+    /** Record a content change for one site (or globally), to rebuild once changes settle. */
+    public function markChanged(?int $siteId = null): void
     {
-        $this->cache->markChanged();
+        $this->cache->markChanged($siteId);
     }
 
     /** Clear the cache and remove its directory (uninstall). */

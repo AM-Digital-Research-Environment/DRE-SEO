@@ -251,6 +251,14 @@ final class CitationFormatter
                 ], true));
                 break;
 
+            case CitationKind::Webpage:
+                $parts[] = $this->terminate($this->joinComma([
+                    $this->italic($record->container),
+                    $this->esc($record->publisher),
+                    $this->fullDate($record, $locale, 'chicago'),
+                ], true));
+                break;
+
             case CitationKind::Thesis:
                 $parts[] = $this->terminate($this->joinComma([
                     $this->degree($record, $locale, 'chicago'),
@@ -387,6 +395,13 @@ final class CitationFormatter
                 $parts[] = $this->terminate($this->italic($record->container));
                 break;
 
+            case CitationKind::Webpage:
+                $parts[] = $this->terminate($this->joinComma([
+                    $this->italic($record->container),
+                    $this->esc($record->publisher),
+                ]));
+                break;
+
             case CitationKind::Thesis:
                 // The institution sits inside the bracket after the title.
                 break;
@@ -460,7 +475,7 @@ final class CitationFormatter
     private function apaWantsFullDate(CitationRecord $record): bool
     {
         return match ($record->kind) {
-            CitationKind::Post, CitationKind::Podcast, CitationKind::Video => true,
+            CitationKind::Post, CitationKind::Webpage, CitationKind::Podcast, CitationKind::Video => true,
             CitationKind::Article => $record->volume === null && $record->issue === null,
             CitationKind::Conference => $record->container === null,
             default => false,
@@ -523,6 +538,14 @@ final class CitationFormatter
                 $parts[] = $this->mlaClose($this->joinComma([
                     $this->italic($record->container),
                     $this->episode($record, $locale),
+                    $date,
+                ], true), $record);
+                break;
+
+            case CitationKind::Webpage:
+                $parts[] = $this->mlaClose($this->joinComma([
+                    $this->italic($record->container),
+                    $this->esc($record->publisher),
                     $date,
                 ], true), $record);
                 break;

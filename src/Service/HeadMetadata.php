@@ -65,8 +65,9 @@ class HeadMetadata
 
     /** Whether phase 1 described a record page (item, item set or media). */
     private bool $recordPage = false;
-    private ?string $defaultImageUrl = null;
-    private bool $defaultImageResolved = false;
+
+    /** @var array<int,?string> default share image URL memoised per site id (0 = global) */
+    private array $defaultImageUrls = [];
 
     public function __construct(
         private readonly SettingsGate $settings,
@@ -78,6 +79,7 @@ class HeadMetadata
         private readonly Signposting $signposting,
         private readonly ?LinkedDataIdentity $identity = null,
         private readonly ?ImageDimensions $imageDimensions = null,
+        private readonly ?SiteScope $siteScope = null,
     ) {
     }
 
@@ -89,6 +91,18 @@ class HeadMetadata
         SiteRepresentation $site
     ): void {
         $this->recordPage = true;
+
+        // A record requested under a site that does not hold it (e.g. an ICDL
+        // record under /s/amira/ when it belongs to multiple or private sites
+        // and was not 301-redirected) must never advertise itself as canonical
+        // or citable under this site.
+        if ($this->siteScope !== null && !$this->siteScope->isResourceInSite($resource, $site)) {
+            $this->head->robots($view, 'noindex, follow', true);
+            $this->head->mark('canonical');
+            $this->head->mark('og:url');
+            return;
+        }
+
         $title = $this->resourceTitle($resource);
         $fullDescription = $this->summary->describe($resource, $site->title());
         $description = $this->truncate($fullDescription);
@@ -113,7 +127,7 @@ class HeadMetadata
         if ($ownImage !== null) {
             $this->setImage($view, $ownImage, $title);
         } else {
-            $default = $this->resolveDefaultImage($view);
+            $default = $this->resolveDefaultImage($view, $site);
             if ($default !== null) {
                 $this->setImage($view, $default, $site->title());
             }
@@ -254,7 +268,7 @@ class HeadMetadata
             // page carrying the Linked open data block, DRE Linked Data
             // 0.3.1+), else on the home page.
             $dataset = $this->identity?->dataset() ?? [];
-            if ($dataset && self::isDatasetPage($dataset, $canonical, $isHomepage)) {
+            if ($dataset && $this->isDatasetPage($dataset, $canonical, $isHomepage, $site)) {
                 $node = $this->structuredData->dataset($view, $site, $dataset);
                 if ($node !== null) {
                     $this->head->jsonLd($view, $node);
@@ -265,16 +279,16 @@ class HeadMetadata
 
     /**
      * Whether this page is where the dataset is described: its landing page
-     * when DRE Linked Data names one, the home page otherwise. Compared by
-     * path, so a base URI written with another host form still matches.
+     * when DRE Linked Data names one, the default site's home page otherwise.
+     * Compared by path, so a base URI written with another host form still matches.
      *
      * @param array<string,mixed> $dataset
      */
-    private static function isDatasetPage(array $dataset, string $canonical, bool $isHomepage): bool
+    private function isDatasetPage(array $dataset, string $canonical, bool $isHomepage, SiteRepresentation $site): bool
     {
         $landing = is_string($dataset['landingPage'] ?? null) ? trim($dataset['landingPage']) : '';
         if ($landing === '') {
-            return $isHomepage;
+            return $isHomepage && ($this->siteScope === null || $this->siteScope->isDefaultSite($site));
         }
         $path = static fn (string $url): string => rtrim((string) parse_url($url, PHP_URL_PATH), '/');
         return $path($landing) !== '' && $path($landing) === $path($canonical);
@@ -290,6 +304,13 @@ class HeadMetadata
      */
     public function applyBrowse(PhpRenderer $view, SiteRepresentation $site, ?ItemSetRepresentation $itemSet = null): void
     {
+        if ($itemSet !== null && $this->siteScope !== null && !$this->siteScope->isResourceInSite($itemSet, $site)) {
+            $this->head->robots($view, 'noindex, follow', true);
+            $this->head->mark('canonical');
+            $this->head->mark('og:url');
+            return;
+        }
+
         // Self-referential canonical (the current URL, less tracking
         // parameters) keeps facet/sort variants from looking like duplicate
         // content while staying safe for paginated pages (no collapsing page
@@ -351,8 +372,10 @@ class HeadMetadata
      */
     public function applyGlobals(PhpRenderer $view, ?SiteRepresentation $site, bool $isSearch = false): void
     {
-        // Master noindex (staging) overrides everything.
-        if ($this->settings->isOn('dre_seo_noindex_site')) {
+        // Master noindex (staging) or per-site noindex overrides everything.
+        $siteClosed = $this->settings->isOn('dre_seo_noindex_site')
+            || ($site !== null && $this->siteScope !== null && $this->siteScope->isNoindex((int) $site->id()));
+        if ($siteClosed) {
             $this->head->robots($view, 'noindex, nofollow', true);
         }
         // Search results and query-string variants of any page stay out of
@@ -385,20 +408,24 @@ class HeadMetadata
             $this->head->property($view, 'og:locale', $this->ogLocale($view));
         }
         $this->head->appendName($view, 'twitter:card', 'summary_large_image');
-        $twitter = $this->settings->text('dre_seo_twitter_site');
+        $twitter = $this->siteScope !== null
+            ? $this->siteScope->twitterSite($site)
+            : $this->settings->text('dre_seo_twitter_site');
         if ($twitter !== '') {
             $this->head->appendName($view, 'twitter:site', $twitter);
         }
 
         // Gap-fills (only when phase 1 set nothing).
         if (!$this->head->has('description')) {
-            $default = $this->settings->text('dre_seo_default_description');
+            $default = ($site !== null && $this->siteScope !== null)
+                ? $this->siteScope->defaultDescription($site)
+                : $this->settings->text('dre_seo_default_description');
             if ($default !== '') {
                 $this->head->description($view, $this->truncate($default));
             }
         }
         if (!$this->head->has('image')) {
-            $img = $this->resolveDefaultImage($view);
+            $img = $this->resolveDefaultImage($view, $site);
             if ($img !== null) {
                 $this->setImage($view, $img, $site ? $site->title() : null);
             }
@@ -585,17 +612,17 @@ class HeadMetadata
         }
     }
 
-    private function resolveDefaultImage(PhpRenderer $view): ?string
+    private function resolveDefaultImage(PhpRenderer $view, ?SiteRepresentation $site = null): ?string
     {
-        if ($this->defaultImageResolved) {
-            return $this->defaultImageUrl;
+        $siteKey = $site !== null ? (int) $site->id() : 0;
+        if (array_key_exists($siteKey, $this->defaultImageUrls)) {
+            return $this->defaultImageUrls[$siteKey];
         }
-        $this->defaultImageResolved = true;
-        $assetId = (int) $this->settings->raw('dre_seo_default_share_image');
-        if ($assetId > 0) {
-            $this->defaultImageUrl = $this->assetUrl($view, $assetId);
-        }
-        return $this->defaultImageUrl;
+        $assetId = $this->siteScope !== null
+            ? $this->siteScope->defaultShareImageId($site)
+            : (int) $this->settings->raw('dre_seo_default_share_image');
+        $this->defaultImageUrls[$siteKey] = $assetId > 0 ? $this->assetUrl($view, $assetId) : null;
+        return $this->defaultImageUrls[$siteKey];
     }
 
     private function assetUrl(PhpRenderer $view, int $assetId): ?string

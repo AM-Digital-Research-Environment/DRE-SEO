@@ -7,6 +7,7 @@ use DRESeo\Service\Citation\Creator;
 use DRESeo\Service\Concern\ResourceValueReader;
 use Laminas\View\Renderer\PhpRenderer;
 use Omeka\Api\Representation\AbstractResourceEntityRepresentation;
+use Omeka\Api\Representation\ItemRepresentation;
 use Omeka\Api\Representation\MediaRepresentation;
 use Omeka\Api\Representation\SiteRepresentation;
 use Omeka\Api\Representation\ValueRepresentation;
@@ -86,6 +87,7 @@ class StructuredData
         private readonly array $options = [],
         ?BreadcrumbTrail $breadcrumbTrail = null,
         private readonly array $classDispatch = [],
+        private readonly ?SiteScope $siteScope = null,
     ) {
         $this->breadcrumbTrail = $breadcrumbTrail ?? new BreadcrumbTrail();
         $this->collections = new CollectionNodes();
@@ -107,6 +109,17 @@ class StructuredData
         ?string $description = null
     ): array {
         $type = $this->typeFor($resource);
+        $videoEmbed = null;
+        $videoContentUrl = null;
+        if ($type === 'VideoObject') {
+            $videoEmbed = $this->youTubeEmbed($resource);
+            $videoContentUrl = $this->mediaVideoUrl($resource);
+            if ($image === null && $videoEmbed === null && $videoContentUrl === null) {
+                // Google rejects VideoObject when neither thumbnailUrl nor a
+                // playable URL (embedUrl / contentUrl) exists.
+                $type = $this->defaultType;
+            }
+        }
 
         $data = array_filter([
             '@context' => 'https://schema.org',
@@ -150,8 +163,10 @@ class StructuredData
 
         if (in_array($type, self::ENTITY_TYPES, true)) {
             $this->decorateEntity($data, $type, $resource, $site);
+        } elseif ($type === 'Event') {
+            $this->decorateEvent($data, $resource, $site);
         } else {
-            $this->decorateWork($data, $type, $resource, $site);
+            $this->decorateWork($data, $type, $resource, $site, $videoEmbed, $videoContentUrl);
         }
 
         $modified = $this->modifiedAtom($resource);
@@ -232,12 +247,22 @@ class StructuredData
      */
     public function webSite(PhpRenderer $view, SiteRepresentation $site): array
     {
-        return [
+        $node = [
             '@context' => 'https://schema.org',
             '@type'    => 'WebSite',
             'name'     => $site->title(),
             'url'      => $this->homeUrl($view, $site),
         ];
+        $publisherName = $this->siteScope?->publisherName($site);
+        if ($publisherName !== null) {
+            $publisher = ['@type' => 'Organization', 'name' => $publisherName];
+            $publisherUrl = $this->siteScope?->publisherUrl($site);
+            if ($publisherUrl !== null) {
+                $publisher['url'] = $publisherUrl;
+            }
+            $node['publisher'] = $publisher;
+        }
+        return $node;
     }
 
     /**
@@ -389,12 +414,60 @@ class StructuredData
         };
     }
 
+    /**
+     * Valid schema.org/Event decoration: events take startDate, location and
+     * organizer rather than CreativeWork properties (author, datePublished).
+     *
+     * @param array<mixed> $data
+     */
+    private function decorateEvent(
+        array &$data,
+        AbstractResourceEntityRepresentation $resource,
+        SiteRepresentation $site
+    ): void {
+        $startDate = $this->isoDate($resource, ['dcterms:date', 'dcterms:issued', 'dcterms:created']);
+        if ($startDate !== null) {
+            $data['startDate'] = $startDate;
+        }
+        $locations = $this->nodes($resource, 'dcterms:spatial', 'Place');
+        $location = $this->oneOrMany($locations);
+        if ($location !== null) {
+            $data['location'] = $location;
+        }
+        $organizers = $this->links($resource, ['dcterms:publisher'], $site, 'Organization');
+        $organizer = $this->oneOrMany($organizers);
+        if ($organizer !== null) {
+            $data['organizer'] = $organizer;
+        }
+        $contributors = $this->links($resource, ['dcterms:creator', 'dcterms:contributor', 'marcrel:spk'], $site, 'Person');
+        if ($contributors) {
+            $data['contributor'] = $contributors;
+        }
+        $languages = $this->languageCodes($resource);
+        if ($languages) {
+            $data['inLanguage'] = count($languages) === 1 ? $languages[0] : $languages;
+        }
+        $subjects = $this->labels($resource, 'dcterms:subject');
+        if ($subjects) {
+            $data['keywords'] = implode(', ', $subjects);
+        }
+        $about = array_values(array_filter(
+            $this->nodes($resource, 'dcterms:subject', 'DefinedTerm'),
+            static fn (array $node) => isset($node['@id'])
+        ));
+        if ($about) {
+            $data['about'] = $about;
+        }
+    }
+
     /** @param array<mixed> $data */
     private function decorateWork(
         array &$data,
         string $type,
         AbstractResourceEntityRepresentation $resource,
-        SiteRepresentation $site
+        SiteRepresentation $site,
+        ?string $videoEmbed = null,
+        ?string $videoContentUrl = null
     ): void {
         // The citation's author list, so the page's JSON-LD and its citation
         // name the same people: a podcast's host before any dcterms:creator.
@@ -518,7 +591,7 @@ class StructuredData
         }
 
         if ($this->isResearchItem($resource)) {
-            $this->accessConditions($data, $resource);
+            $this->accessConditions($data, $resource, $site);
         }
 
         $duration = $this->firstString($resource, ['dcterms:extent']);
@@ -527,11 +600,14 @@ class StructuredData
         }
 
         if ($type === 'VideoObject') {
-            $embed = $this->youTubeEmbed($resource);
+            $embed = $videoEmbed ?? $this->youTubeEmbed($resource);
             if ($embed !== null) {
                 // Google takes embedUrl when the file itself (contentUrl) is
                 // not published, as for a YouTube video.
                 $data['embedUrl'] = $embed;
+            }
+            if ($videoContentUrl !== null) {
+                $data['contentUrl'] = $videoContentUrl;
             }
         }
         if ($type === 'PodcastEpisode') {
@@ -644,10 +720,13 @@ class StructuredData
      *
      * @param array<mixed> $data
      */
-    private function accessConditions(array &$data, AbstractResourceEntityRepresentation $resource): void
-    {
+    private function accessConditions(
+        array &$data,
+        AbstractResourceEntityRepresentation $resource,
+        ?SiteRepresentation $site = null
+    ): void {
         $rights = $this->labels($resource, 'dcterms:accessRights');
-        $statement = $this->accessStatement();
+        $statement = $this->accessStatement($site);
         $conditions = array_values(array_filter([...$rights, $statement], static fn ($text) => $text !== null && $text !== ''));
         if ($conditions) {
             $data['conditionsOfAccess'] = count($conditions) === 1 ? $conditions[0] : $conditions;
@@ -668,8 +747,12 @@ class StructuredData
         }
     }
 
-    private function accessStatement(): ?string
+    private function accessStatement(?SiteRepresentation $site = null): ?string
     {
+        $siteOwn = $this->siteScope?->accessStatement($site);
+        if ($siteOwn !== null) {
+            return $siteOwn;
+        }
         if ($this->resolvedAccessStatement === null) {
             $statement = $this->options['access_statement'] ?? null;
             if ($statement instanceof \Closure) {
@@ -682,6 +765,31 @@ class StructuredData
             $this->resolvedAccessStatement = is_string($statement) ? trim($statement) : '';
         }
         return $this->resolvedAccessStatement !== '' ? $this->resolvedAccessStatement : null;
+    }
+
+    /** Direct video file URL from an item's attached media, when present. */
+    private function mediaVideoUrl(AbstractResourceEntityRepresentation $resource): ?string
+    {
+        if (!$resource instanceof ItemRepresentation) {
+            return null;
+        }
+        try {
+            foreach ($resource->media() as $media) {
+                if (!$media instanceof MediaRepresentation) {
+                    continue;
+                }
+                $mime = (string) ($media->mediaType() ?? '');
+                if ($mime !== '' && str_starts_with(strtolower($mime), 'video/')) {
+                    $url = (string) ($media->originalUrl() ?? '');
+                    if ($url !== '') {
+                        return $url;
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+            return null;
+        }
+        return null;
     }
 
     /** When the Omeka record was created, as an ISO 8601 timestamp. */

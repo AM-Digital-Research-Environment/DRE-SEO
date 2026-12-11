@@ -21,6 +21,8 @@ final class TemplateCoverageFactory implements FactoryInterface
             (array) ($config['citation']['template_kinds'] ?? []),
             $container->get('Omeka\Logger'),
             (array) ($config['class_dispatch']['templates'] ?? []),
+            (array) ($config['class_dispatch']['types'] ?? []),
+            (array) ($config['class_dispatch']['kinds'] ?? []),
         );
     }
 }
