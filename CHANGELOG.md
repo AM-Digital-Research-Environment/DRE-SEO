@@ -9,6 +9,10 @@ GitHub release and shipped no installable asset.
 
 ## [Unreleased]
 
+### Added
+
+- **`/llms.txt`** ([llmstxt.org](https://llmstxt.org)): a Markdown guide for language-model agents that says what AMIRA holds and points them at the MCP server (`/mcp`), the Omeka REST API, the linked-data dump and VoID description and the collection pages, with the citation (`/resource/{id}`) and licence (CC0 metadata) conventions, so that agents query AMIRA instead of scraping it. The content is instance data, `dre_seo.llms` in `config/instance.config.php`; link targets may be written from the host root or as `{site}/…`, and the file answers `404` on a staging site or when no title is configured (`LlmsTxt`).
+
 ## [1.5.0] - 2026-12-11
 
 ### Added

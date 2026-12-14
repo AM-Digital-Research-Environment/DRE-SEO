@@ -53,6 +53,8 @@ return $instance + [
             Service\SettingsGate::class      => Service\SettingsGateFactory::class,
             // robots.txt: the fixed exclusions and dre_seo.robots.
             Service\RobotsTxt::class         => Service\RobotsTxtFactory::class,
+            // llms.txt: the agents' guide, from dre_seo.llms.
+            Service\LlmsTxt::class           => Service\LlmsTxtFactory::class,
             // Admin → SEO's list of templates in use the maps do not name.
             Service\TemplateCoverage::class  => Service\TemplateCoverageFactory::class,
             // Shared, like every service-manager entry — HeadWriter relies on
@@ -134,6 +136,13 @@ return $instance + [
                 'options' => [
                     'route'    => '/robots.txt',
                     'defaults' => ['controller' => Controller\SitemapController::class, 'action' => 'robots'],
+                ],
+            ],
+            'dre-seo-llms' => [
+                'type'    => Literal::class,
+                'options' => [
+                    'route'    => '/llms.txt',
+                    'defaults' => ['controller' => Controller\SitemapController::class, 'action' => 'llms'],
                 ],
             ],
             // Citation downloads at /cite/{id}/{format}. A new first segment,

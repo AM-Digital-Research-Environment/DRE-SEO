@@ -35,6 +35,7 @@ step, the IndexNow cron — are in [OPERATIONS.md](OPERATIONS.md).
 | **og:image** | The first image attached to an item; falls back to a site-wide default share image. Its size is declared when it is a local file. |
 | **XML sitemap** | `/sitemap.xml` index → `/sitemap-pages.xml`, `/sitemap-item-sets.xml`, `/sitemap-items-{n}.xml` (chunked at 50k). Public resources only, each with its real `<lastmod>`; the index dates each child by its latest change; pages set to noindex are left out. No `<changefreq>`/`<priority>` by default — Google and Bing ignore them. Cached: a content save has it rebuilt once the site has gone five minutes without another, and the dashboard's Regenerate clears it at once. |
 | **robots.txt** | `/robots.txt` disallowing `/admin`, the query variants of DRE Search's results page and of Omeka's browse pages (clean `?page=` pagination stays allowed), and pointing crawlers at the sitemap. A staging switch can `Disallow: /` the whole site (and then serves no sitemap). |
+| **llms.txt** | `/llms.txt` ([llmstxt.org](https://llmstxt.org)): a short Markdown guide for language-model agents, pointing them at the AMIRA MCP server, the REST API, the linked-data dump and VoID description, and the collection pages, with the citation and licence conventions. Not served on a staging site. |
 | **Google Search Console** | Paste the verification snippet in the module config; the `<meta name="google-site-verification">` tag is injected site-wide. |
 | **Project pages** | A research project's item-set page redirects (301) to the project item, its one public page; the sitemap lists the project item only. |
 | **IndexNow ping** | Optionally notifies Bing/Yandex when public items, item sets or pages are created, edited, made private or deleted. Changed URLs wait in a durable queue table that a five-minute cron sends in batches; transient failures back off and retry, refusals are counted on the dashboard. |
@@ -508,6 +509,28 @@ characters, `$` the end; the longest match wins, Allow a tie), and overridable f
 `config/local.config.php`. While **Discourage indexing** is on, robots.txt is
 `Disallow: /` alone.
 
+### llms.txt
+
+`/llms.txt` follows the [llmstxt.org](https://llmstxt.org) proposal: an H1 title, a
+blockquote summary, a few paragraphs, then `## ` sections of `- [title](url): description`
+links. It tells an agent what AMIRA holds and where to query it, so that it reaches for the
+MCP server (`/mcp`), the Omeka REST API or the linked data rather than scraping pages, and
+states the citation conventions (cite `/resource/{id}`) and the licence (CC0 metadata, the
+material under its own terms). The links under `## Optional` are the ones an agent short of
+context may skip.
+
+The content is instance data, `dre_seo.llms` in `config/instance.config.php`, overridable
+from `config/local.config.php`. A link target is an absolute URL, a path from the host root
+(`/mcp`) or a path under the default site (`{site}/page/people`), so the file follows the
+host it is served from; any other target, or one that would break the Markdown link, is
+left out, and `InstanceConfigTest` fails when a configured link would be. No title, no file:
+the route answers `404`. It is served `text/plain` (browsers show it rather than download
+it), with an ETag and `X-Robots-Tag: noindex`, and answers `404` while **Discourage
+indexing** is on.
+
+llms.txt is a convention, not a standard: no search engine is known to read it. It serves
+agents a person points at the site, which is also why it is cheap to keep accurate here.
+
 ---
 
 ## IndexNow ping — and the bulk-sync caveat
@@ -587,7 +610,7 @@ DRESeo/
 ├── scripts/drain-indexnow.php       # the five-minute IndexNow cron (CLI only)
 ├── src/
 │   ├── Controller/
-│   │   ├── SitemapController.php     # /sitemap*.xml, /robots.txt, /{key}.txt
+│   │   ├── SitemapController.php     # /sitemap*.xml, /robots.txt, /llms.txt, /{key}.txt
 │   │   ├── CitationController.php    # /cite/{id}/{format}
 │   │   ├── Concern/SendsResponses.php # body + headers of the public endpoints
 │   │   └── Admin/SeoController.php   # dashboard + static-page table
@@ -610,6 +633,7 @@ DRESeo/
 │       ├── BreadcrumbTrail.php       # the trail: BreadcrumbList and dreBreadcrumb()
 │       ├── CollectionNodes.php       # catalogue Dataset, CollectionPage, distribution
 │       ├── RobotsTxt.php             # robots.txt, with Google's precedence for tests
+│       ├── LlmsTxt.php               # llms.txt, laid out from dre_seo.llms
 │       ├── Signposting.php           # FAIR Signposting links + Link header (2 KB)
 │       ├── LinkedDataIdentity.php    # resource URIs, sameAs, dataset from DRE Linked Data
 │       ├── IdentityAuthorities.php   # sameAs rules over config/identity-authorities.php
@@ -715,6 +739,7 @@ rule for the PHPStan baseline.
    `Last-Modified`; edit a public item and the next request's is newer.
 2. `curl -s https://HOST/robots.txt` → `Disallow: /admin/`, `Disallow: /s/*/dre-search?`
    and the other query-variant rules, the `Allow: …?page=` lines and a `Sitemap:` line.
+   `curl -s https://HOST/llms.txt | head` → `# AMIRA — …` and a link to `https://HOST/mcp`.
 3. View-source an item page (`/s/amira/item/100`): confirm `<title>`, `description`, `og:*`,
    `twitter:*`, `<link rel="canonical">` and a `application/ld+json` block. Validate the JSON-LD
    with the [Rich Results Test](https://search.google.com/test/rich-results). With DRE Linked

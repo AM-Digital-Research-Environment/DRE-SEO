@@ -8,7 +8,7 @@ use Laminas\Http\Response;
 
 /**
  * Body-and-headers plumbing for the module's non-HTML endpoints: the
- * sitemaps, robots.txt, the IndexNow key file and the /cite downloads.
+ * sitemaps, robots.txt, llms.txt, the IndexNow key file and the /cite downloads.
  *
  * These controllers return raw XML, text or a citation file rather than a
  * ViewModel, and each had hand-rolled its own xml(), text(), notFound() and

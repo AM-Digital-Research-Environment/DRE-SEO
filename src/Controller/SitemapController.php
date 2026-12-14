@@ -6,6 +6,7 @@ namespace DRESeo\Controller;
 use DRESeo\Controller\Concern\SendsResponses;
 use DRESeo\Service\DefaultSite;
 use DRESeo\Service\IndexNowKey;
+use DRESeo\Service\LlmsTxt;
 use DRESeo\Service\PageSeoStore;
 use DRESeo\Service\ProjectResolver;
 use DRESeo\Service\RobotsTxt;
@@ -29,6 +30,7 @@ use Omeka\Api\Representation\SiteRepresentation;
  *   /sitemap-item-sets.xml     item-set browse pages
  *   /sitemap-items-{n}.xml     items, chunked at 50k
  *   /robots.txt                points crawlers at the sitemap
+ *   /llms.txt                  points language-model agents at the MCP server, API and data
  *   /{indexnow-key}.txt        IndexNow ownership key
  *
  * A sitemap that cannot be built — the database is down and no recent copy
@@ -49,6 +51,7 @@ class SitemapController extends AbstractActionController
         private readonly ?LoggerInterface $logger = null,
         private readonly RobotsTxt $robots = new RobotsTxt(),
         private readonly ?SiteScope $siteScope = null,
+        private readonly LlmsTxt $llms = new LlmsTxt(),
     ) {
     }
 
@@ -178,6 +181,32 @@ class SitemapController extends AbstractActionController
             $sitemaps !== [] ? $sitemaps : null,
             $this->settings->isOn('dre_seo_noindex_site')
         ));
+    }
+
+    /**
+     * The agents' guide ({@see LlmsTxt}). Not served while the staging switch
+     * is on, for the reason a staging site names no sitemap: it would send
+     * agents to a site that is not to be used. Not served either when the
+     * instance configured none, or has no default site for `{site}` links.
+     */
+    public function llmsAction(): Response
+    {
+        if (!$this->llms->isConfigured() || $this->settings->isOn('dre_seo_noindex_site')) {
+            return $this->respondWithStatus(404);
+        }
+        $site = $this->defaultSite->resolve();
+        if ($site === null) {
+            return $this->respondWithStatus(404);
+        }
+        $body = $this->llms->render($this->hostUrl($site), $this->siteUrl($site));
+        if ($body === null) {
+            return $this->respondWithStatus(404);
+        }
+        // Plain text, which every browser shows rather than downloads; the
+        // format is Markdown, and the agents that read it parse it as such.
+        // noindex like the other machine-readable documents: it is no page
+        // for a search result.
+        return $this->respondCacheable($body, 'text/plain; charset=utf-8');
     }
 
     public function indexNowKeyAction(): Response

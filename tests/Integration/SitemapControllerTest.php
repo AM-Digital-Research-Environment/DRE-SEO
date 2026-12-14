@@ -152,6 +152,30 @@ final class SitemapControllerTest extends OmekaTestCase
         $this->assertSame("User-agent: *\nDisallow: /\n", $this->dispatch('robots')->getContent());
     }
 
+    /** AMIRA's llms.txt, resolved against the host and the default site, cacheable and kept out of the index. */
+    public function testLlmsTxtPointsAgentsAtTheMachineEntryPoints(): void
+    {
+        $response = $this->dispatch('llms');
+
+        $this->assertSame(200, $response->getStatusCode());
+        $body = $response->getContent();
+        $this->assertStringStartsWith("# AMIRA", $body);
+        $this->assertStringContainsString('- [AMIRA MCP server](https://example.test/mcp): ', $body);
+        $this->assertStringContainsString('(https://example.test/s/amira/page/people)', $body);
+        $headers = $response->getHeaders();
+        $this->assertSame('text/plain; charset=utf-8', $headers->get('Content-Type')->getFieldValue());
+        $this->assertSame('noindex', $headers->get('X-Robots-Tag')->getFieldValue());
+        $this->assertTrue($headers->has('ETag'));
+    }
+
+    /** A staging site sends no agent anywhere. */
+    public function testLlmsTxtIsNotServedOnAStagingSite(): void
+    {
+        $this->settings->set('dre_seo_noindex_site', '1');
+
+        $this->assertSame(404, $this->dispatch('llms')->getStatusCode());
+    }
+
     /** A staging site proves no IndexNow ownership: its key file is not served. */
     public function testTheIndexNowKeyIsServedOnlyOutsideStaging(): void
     {

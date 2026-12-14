@@ -67,6 +67,95 @@ return [
                 '/s/*/item-set/*?page=',
             ],
         ],
+        'llms' => [
+            // /llms.txt (https://llmstxt.org): what AMIRA holds and where an
+            // agent should query it, so that it uses the MCP server, the API
+            // or the linked data rather than scraping pages. Served only when
+            // a title is set and the staging switch is off. Link targets are
+            // an absolute URL, a path from the host root, or a path under the
+            // default site written `{site}/…`. Every target here is checked
+            // against the live site before it is listed.
+            'title'   => 'AMIRA — Africa Multiple Interactive Research Atlas',
+            'summary' => 'AMIRA unites the research collections and datasets of the Africa Multiple'
+                . ' Cluster of Excellence (University of Bayreuth) and its African partner centres:'
+                . ' research items (archival artefacts, images, audio, maps, documents), research'
+                . ' projects and sections, people, institutions, the cluster bibliography, podcasts,'
+                . ' YouTube videos and the Cluster Chronicles. It runs on Omeka S.',
+            'notes'   => [
+                'Agents should query AMIRA through its MCP server or its APIs rather than by'
+                . ' crawling pages: the MCP server answers search, detail, entity-graph, full-text'
+                . ' and similarity questions over the same public records in one call.',
+                'Each record has a page at /s/amira/item/{id} and a persistent URI, /resource/{id},'
+                . ' which is the one to cite (its Link header says so). Every record page carries schema.org'
+                . ' JSON-LD, Highwire citation tags and Signposting Link headers, and offers'
+                . ' citation downloads at /cite/{id}/bibtex, /cite/{id}/ris and /cite/{id}/csljson.',
+                'The metadata is dedicated to the public domain under CC0 1.0. CC0 does not cover'
+                . ' the material described: a record\'s own licence or access rights apply to its'
+                . ' files, images, full texts and transcripts. Only public records are exposed.'
+                . ' Coverage reflects what the cluster has catalogued, not the whole of its research.',
+            ],
+            'sections' => [
+                'Agent and machine access' => [
+                    [
+                        'title'       => 'AMIRA MCP server',
+                        'url'         => '/mcp',
+                        'description' => 'Read-only Model Context Protocol server (streamable HTTP) over the'
+                            . ' public records: search across corpora, record detail, entity graphs,'
+                            . ' full-text passages and semantic neighbours. The preferred entry point for agents.',
+                    ],
+                    [
+                        'title'       => 'MCP server documentation',
+                        'url'         => 'https://github.com/AM-Digital-Research-Environment/amira-mcp-server#readme',
+                        'description' => 'Its tools, citation rules and coverage caveats.',
+                    ],
+                    [
+                        'title'       => 'Omeka S REST API',
+                        'url'         => '/api',
+                        'description' => 'JSON-LD records, item sets, media and vocabularies, e.g. /api/items?fulltext_search=…; anonymous requests see public records only.',
+                    ],
+                    [
+                        'title'       => 'Dataset description (VoID/DCAT)',
+                        'url'         => '/linked-data/void',
+                        'description' => 'The linked-data dataset: size, vocabularies, licence and links to authorities.',
+                    ],
+                    [
+                        'title'       => 'Full RDF dump',
+                        'url'         => '/linked-data/dump.nt.gz',
+                        'description' => 'Every public record as gzipped N-Triples. Each record is also served at'
+                            . ' /resource/{id}.ttl, .jsonld, .nt and .rdf, or by content negotiation on /resource/{id}.',
+                    ],
+                    [
+                        'title'       => 'Sitemap',
+                        'url'         => '/sitemap.xml',
+                        'description' => 'Every public page and record, with its last modification date.',
+                    ],
+                ],
+                'Collections' => [
+                    [
+                        'title'       => 'Search',
+                        'url'         => '{site}/dre-search',
+                        'description' => 'Faceted search across every corpus: the interface for people; agents get the same from the MCP server.',
+                    ],
+                    ['title' => 'Research items', 'url' => '{site}/page/research-items', 'description' => 'Archival artefacts, images, audio, maps and documents gathered by the cluster\'s projects.'],
+                    ['title' => 'Research projects', 'url' => '{site}/page/research-projects', 'description' => ''],
+                    ['title' => 'Research sections', 'url' => '{site}/page/research-sections', 'description' => ''],
+                    ['title' => 'People', 'url' => '{site}/page/people', 'description' => ''],
+                    ['title' => 'Organisations', 'url' => '{site}/page/organisations', 'description' => ''],
+                    ['title' => 'Publications', 'url' => '{site}/page/publications', 'description' => 'The cluster bibliography, with open-access full texts where available.'],
+                    ['title' => 'Podcasts', 'url' => '{site}/page/podcasts', 'description' => ''],
+                    ['title' => 'YouTube videos', 'url' => '{site}/page/youtube-videos', 'description' => ''],
+                    ['title' => 'Cluster Chronicles', 'url' => '{site}/page/cluster-chronicles', 'description' => 'Essays, poems, photographs and events by the writers in residence.'],
+                ],
+                'Optional' => [
+                    ['title' => 'Subjects', 'url' => '{site}/page/subjects-tags', 'description' => ''],
+                    ['title' => 'Places', 'url' => '{site}/page/locations', 'description' => ''],
+                    ['title' => 'Languages', 'url' => '{site}/page/languages', 'description' => ''],
+                    ['title' => 'Network graphs', 'url' => '{site}/page/networks', 'description' => ''],
+                    ['title' => 'Interactive maps', 'url' => '{site}/page/spatial-exploration', 'description' => ''],
+                    ['title' => 'Access and contact', 'url' => '{site}/page/access-contact', 'description' => 'Reuse terms and how to request access to restricted material.'],
+                ],
+            ],
+        ],
         'breadcrumb' => [
             // The site page that presents each item set's kind of record,
             // named in the breadcrumb between the home page and the record:

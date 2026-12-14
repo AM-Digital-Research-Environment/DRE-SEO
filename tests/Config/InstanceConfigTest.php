@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace DRESeo\Test\Config;
 
+use DRESeo\Service\LlmsTxt;
 use DRESeo\Service\RobotsTxt;
 use PHPUnit\Framework\TestCase;
 
@@ -29,7 +30,7 @@ final class InstanceConfigTest extends TestCase
 
         $this->assertSame(['dre_seo'], array_keys($instance));
         $this->assertSame(
-            ['sitemap', 'robots', 'breadcrumb', 'structured_data', 'class_dispatch', 'citation'],
+            ['sitemap', 'robots', 'llms', 'breadcrumb', 'structured_data', 'class_dispatch', 'citation'],
             array_keys($instance['dre_seo'])
         );
     }
@@ -48,6 +49,23 @@ final class InstanceConfigTest extends TestCase
         );
         // The wiring file itself defines no dre_seo key a union would drop.
         $this->assertStringNotContainsString("'dre_seo' =>", (string) file_get_contents(self::CONFIG . 'module.config.php'));
+    }
+
+    /**
+     * AMIRA's llms.txt is served, and every link it configures resolves: a
+     * target the renderer would drop is a mistake in the data, not a silent
+     * omission.
+     */
+    public function testEveryLlmsTxtLinkResolves(): void
+    {
+        $config = self::load('instance.config.php')['dre_seo']['llms'];
+        $body = (string) (new LlmsTxt($config))->render('https://example.test', 'https://example.test/s/amira');
+
+        $configured = array_sum(array_map('count', $config['sections']));
+        $this->assertStringStartsWith('# AMIRA', $body);
+        $this->assertSame($configured, preg_match_all('/^- \[[^\]]+\]\((https?:\/\/\S+)\)/m', $body));
+        $this->assertStringContainsString('(https://example.test/mcp)', $body);
+        $this->assertStringContainsString('(https://example.test/s/amira/dre-search)', $body);
     }
 
     /**

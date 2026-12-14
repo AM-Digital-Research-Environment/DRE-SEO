@@ -5,6 +5,7 @@ namespace DRESeo\Service\Controller;
 
 use DRESeo\Controller\SitemapController;
 use DRESeo\Service\DefaultSite;
+use DRESeo\Service\LlmsTxt;
 use DRESeo\Service\PageSeoStore;
 use DRESeo\Service\ProjectResolver;
 use DRESeo\Service\RobotsTxt;
@@ -31,6 +32,7 @@ final class SitemapControllerFactory implements FactoryInterface
             $container->get('Omeka\Logger'),
             $container->get(RobotsTxt::class),
             $container->get(SiteScope::class),
+            $container->get(LlmsTxt::class),
         );
     }
 }
