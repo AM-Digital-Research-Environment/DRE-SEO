@@ -9,6 +9,8 @@ GitHub release and shipped no installable asset.
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-14
+
 ### Added
 
 - **`/llms.txt`** ([llmstxt.org](https://llmstxt.org)): a Markdown guide for language-model agents that says what AMIRA holds and points them at the MCP server (`/mcp`), the Omeka REST API, the linked-data dump and VoID description and the collection pages, with the citation (`/resource/{id}`) and licence (CC0 metadata) conventions, so that agents query AMIRA instead of scraping it. The content is instance data, `dre_seo.llms` in `config/instance.config.php`; link targets may be written from the host root or as `{site}/…`, and the file answers `404` on a staging site or when no title is configured (`LlmsTxt`).
@@ -954,7 +956,8 @@ falls back to the 0.12 behaviour without it, and works with its 0.2.0 helper.
 Injection uses Omeka's head placeholder helpers via `view.show` / `view.layout` listeners —
 no theme edits, no third-party Composer dependencies, no database tables.
 
-[Unreleased]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.3.0...v1.4.0
