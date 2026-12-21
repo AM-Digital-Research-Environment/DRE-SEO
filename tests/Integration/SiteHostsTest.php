@@ -84,7 +84,7 @@ final class SiteHostsTest extends OmekaTestCase
     private function dispatch(string $host, string $action, array $params = []): Response
     {
         $router = new TreeRouteStack();
-        $router->addRoute('site', Segment::factory(['route' => '/s/:site-slug']));
+        $router->addRoute('site', new Segment('/s/:site-slug'));
         $router->setRequestUri(new HttpUri('https://' . $host . '/'));
         $event = new MvcEvent();
         $event->setRouter($router);
