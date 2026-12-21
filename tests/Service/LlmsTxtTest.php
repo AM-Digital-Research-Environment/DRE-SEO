@@ -72,6 +72,22 @@ final class LlmsTxtTest extends TestCase
         }
     }
 
+    /**
+     * A note names the site as `{site}`, so it follows the site's address:
+     * AMIRA moved from /s/amira to /amira with DRE Site URLs, and a fixed path
+     * in a note would have kept sending agents through a redirect.
+     */
+    public function testANoteNamesTheSiteThroughThePlaceholder(): void
+    {
+        $body = (string) (new LlmsTxt([
+            'title' => 'AMIRA',
+            'notes' => ['Each record has a page at {site}/item/{id}.'],
+        ]))->render(self::HOST, self::SITE);
+
+        self::assertStringContainsString('Each record has a page at ' . self::SITE . '/item/{id}.', $body);
+        self::assertStringNotContainsString('{site}', $body);
+    }
+
     public function testConfigCannotOpenHeadingsOrItemsOfItsOwn(): void
     {
         $body = (string) (new LlmsTxt([

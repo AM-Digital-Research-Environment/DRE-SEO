@@ -15,7 +15,9 @@ namespace DRESeo\Service;
  * Link targets are written in config as an absolute http(s) URL, a path from
  * the host root (`/mcp`), or a path under the default site (`{site}/page/…`),
  * so the file follows the host it is served from, staging included. Anything
- * else is dropped rather than published as a broken link.
+ * else is dropped rather than published as a broken link. A note may name the
+ * site the same way (`{site}/item/{id}`), so it follows the site's address
+ * when DRE Site URLs moves it (`/s/amira` became `/amira`).
  */
 final class LlmsTxt
 {
@@ -95,7 +97,7 @@ final class LlmsTxt
             $blocks[] = '> ' . $this->summary;
         }
         foreach ($this->notes as $note) {
-            $blocks[] = $note;
+            $blocks[] = $siteUrl !== '' ? str_replace(self::SITE_PLACEHOLDER, $siteUrl, $note) : $note;
         }
         foreach ($this->sections as $name => $links) {
             $lines = [];

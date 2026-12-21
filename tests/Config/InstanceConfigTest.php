@@ -59,13 +59,16 @@ final class InstanceConfigTest extends TestCase
     public function testEveryLlmsTxtLinkResolves(): void
     {
         $config = self::load('instance.config.php')['dre_seo']['llms'];
-        $body = (string) (new LlmsTxt($config))->render('https://example.test', 'https://example.test/s/amira');
+        $body = (string) (new LlmsTxt($config))->render('https://example.test', 'https://example.test/amira');
 
         $configured = array_sum(array_map('count', $config['sections']));
         $this->assertStringStartsWith('# AMIRA', $body);
         $this->assertSame($configured, preg_match_all('/^- \[[^\]]+\]\((https?:\/\/\S+)\)/m', $body));
         $this->assertStringContainsString('(https://example.test/mcp)', $body);
-        $this->assertStringContainsString('(https://example.test/s/amira/dre-search)', $body);
+        $this->assertStringContainsString('(https://example.test/amira/dre-search)', $body);
+        // The record-page note names the site's own address, not a fixed /s/amira.
+        $this->assertStringContainsString('a page at https://example.test/amira/item/{id}', $body);
+        $this->assertStringNotContainsString('{site}', $body);
     }
 
     /**

@@ -85,7 +85,7 @@ return [
                 'Agents should query AMIRA through its MCP server or its APIs rather than by'
                 . ' crawling pages: the MCP server answers search, detail, entity-graph, full-text'
                 . ' and similarity questions over the same public records in one call.',
-                'Each record has a page at /s/amira/item/{id} and a persistent URI, /resource/{id},'
+                'Each record has a page at {site}/item/{id} and a persistent URI, /resource/{id},'
                 . ' which is the one to cite (its Link header says so). Every record page carries schema.org'
                 . ' JSON-LD, Highwire citation tags and Signposting Link headers, and offers'
                 . ' citation downloads at /cite/{id}/bibtex, /cite/{id}/ris and /cite/{id}/csljson.',
