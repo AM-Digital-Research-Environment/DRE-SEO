@@ -177,6 +177,22 @@ final class SiteHostsTest extends OmekaTestCase
         );
     }
 
+    /**
+     * llms.txt describes the default site, AMIRA: a sub-site's own host does
+     * not serve it, and would otherwise send agents to AMIRA.
+     */
+    public function testLlmsTxtIsNotServedOnASitesOwnHost(): void
+    {
+        $this->onHost(self::WM2W);
+        $this->assertSame(404, $this->dispatch(self::WM2W, 'llms')->getStatusCode());
+
+        $this->onHost(self::PRIMARY);
+        $primary = $this->dispatch(self::PRIMARY, 'llms');
+        $this->assertSame(200, $primary->getStatusCode());
+        $this->assertStringContainsString('https://data.example.test/', $primary->getContent());
+        $this->assertStringNotContainsString(self::WM2W, $primary->getContent());
+    }
+
     /** IndexNow fetches the key from the host of the URLs it is sent, so every host serves it. */
     public function testTheIndexNowKeyIsServedOnEveryHost(): void
     {

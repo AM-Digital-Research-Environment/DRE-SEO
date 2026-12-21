@@ -141,13 +141,14 @@ class HeadMetadata
         }
 
         if ($this->jsonLdEnabled()) {
-            $this->head->jsonLd(
+            $this->jsonLd(
                 $view,
-                $this->structuredData->forResource($resource, $site, $canonical, $ownImage, $fullDescription)
+                $this->structuredData->forResource($resource, $site, $canonical, $ownImage, $fullDescription),
+                $site
             );
             $breadcrumb = $this->structuredData->breadcrumb($view, $resource, $site, $canonical);
             if ($breadcrumb !== null) {
-                $this->head->jsonLd($view, $breadcrumb);
+                $this->jsonLd($view, $breadcrumb, $site);
             }
         }
 
@@ -261,7 +262,7 @@ class HeadMetadata
         // An editor can switch a page's JSON-LD off (the per-page override).
         if ($this->jsonLdEnabled() && ($overrides['jsonld'] ?? true) !== false) {
             if ($isHomepage) {
-                $this->head->jsonLd($view, $this->structuredData->webSite($view, $site));
+                $this->jsonLd($view, $this->structuredData->webSite($view, $site), $site);
             }
             // The catalogue as a Dataset, for Google Dataset Search, when DRE
             // Linked Data describes it: on the dataset's landing page (the
@@ -271,7 +272,7 @@ class HeadMetadata
             if ($dataset && $this->isDatasetPage($dataset, $canonical, $isHomepage, $site)) {
                 $node = $this->structuredData->dataset($view, $site, $dataset);
                 if ($node !== null) {
-                    $this->head->jsonLd($view, $node);
+                    $this->jsonLd($view, $node, $site);
                 }
             }
         }
@@ -344,7 +345,7 @@ class HeadMetadata
             $this->setImage($view, $image, $title);
         }
         if (!$hasQuery && $this->jsonLdEnabled()) {
-            $this->head->jsonLd($view, $this->structuredData->collectionPage($view, $itemSet, $site, $current, $description));
+            $this->jsonLd($view, $this->structuredData->collectionPage($view, $itemSet, $site, $current, $description), $site);
             // The trail the theme shows above the item set (dreBreadcrumb()),
             // ending at the item set's own page URL as the helper's does.
             try {
@@ -353,7 +354,7 @@ class HeadMetadata
                 $breadcrumb = null;
             }
             if ($breadcrumb !== null) {
-                $this->head->jsonLd($view, $breadcrumb);
+                $this->jsonLd($view, $breadcrumb, $site);
             }
         }
         // The landing page is the item set's page: it is signposted like a
@@ -610,6 +611,31 @@ class HeadMetadata
         } catch (\Throwable $e) {
             return null;
         }
+    }
+
+    /**
+     * A JSON-LD block, with every URL the router built on the request's host
+     * moved to the site's home host ({@see onHomeHost()}). The breadcrumb, the
+     * WebSite and DataCatalog nodes and linked records take their URLs from
+     * the router, which copies the request's host; this is the one place all
+     * of them pass. URLs on any other origin (the linked-data base, an
+     * authority, a site on another host) are left alone.
+     *
+     * @param array<mixed> $node
+     */
+    private function jsonLd(PhpRenderer $view, array $node, SiteRepresentation $site): void
+    {
+        $hosts = $this->siteScope?->hosts();
+        if ($hosts !== null && $hosts->isActive()) {
+            $requestOrigin = rtrim((string) $view->serverUrl(), '/') . '/';
+            $slug = (string) $site->slug();
+            array_walk_recursive($node, static function (mixed &$value) use ($requestOrigin, $hosts, $slug): void {
+                if (is_string($value) && str_starts_with($value, $requestOrigin)) {
+                    $value = $hosts->onHomeHost($value, $slug);
+                }
+            });
+        }
+        $this->head->jsonLd($view, $node);
     }
 
     /**

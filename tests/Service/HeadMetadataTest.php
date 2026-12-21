@@ -302,6 +302,46 @@ final class HeadMetadataTest extends TestCase
         $this->assertSame('http://10.0.0.5/s/amira/item?fulltext_search=gender', $plain->links('canonical')[0]['href']);
     }
 
+    /**
+     * The JSON-LD of a page requested on an unknown host: the breadcrumb, the
+     * WebSite node and every other URL the router built on that host name
+     * the site's home host. The shim's router builds on `example.test`.
+     */
+    public function testTheStructuredDataOfAnUnknownHostNamesTheSitesHomeHost(): void
+    {
+        $site = self::amiraSite();
+        $settings = new Settings();
+        $settings->set('default_site', 1);
+        $scope = new SiteScope(
+            new SettingsGate($settings),
+            new DefaultSite($this->createStub(\Omeka\Api\Manager::class), $settings),
+            null,
+            null,
+            [],
+            new SiteHosts(new FakeSiteUrls(['wm2w' => 'wm2w.example.test'], [], 'data.example.test', 'example.test')),
+        );
+
+        $home = new PhpRenderer();
+        self::headMetadataService([], null, null, $scope)->applyPage($home, $site->homepage(), $site, [], true);
+        $webSite = $home->jsonLd()[0];
+        $this->assertSame('WebSite', $webSite['@type']);
+        $this->assertSame('https://data.example.test/s/amira/page/home', $webSite['url']);
+
+        $record = new PhpRenderer('https://example.test/s/amira/item/1');
+        $item = new ItemRepresentation('A record', 4, 'Person', [], null, 1);
+        self::headMetadataService([], null, null, $scope)->applyResource($record, $item, $site);
+        $breadcrumbs = array_values(array_filter(
+            $record->jsonLd(),
+            static fn (array $node): bool => ($node['@type'] ?? null) === 'BreadcrumbList'
+        ));
+        $this->assertCount(1, $breadcrumbs);
+        $this->assertSame(
+            ['https://data.example.test/s/amira/page/home', 'https://data.example.test/s/amira/item/1'],
+            array_column($breadcrumbs[0]['itemListElement'], 'item')
+        );
+        $this->assertStringNotContainsString('https://example.test/', (string) json_encode($record->jsonLd(), JSON_UNESCAPED_SLASHES));
+    }
+
     public function testAnItemSetPageStatesItsBreadcrumbOnItsCleanURLOnly(): void
     {
         $itemSet = new ItemSetRepresentation('Publications', publicUrl: 'https://example.test/s/amira/item-set/29918', idValue: 29918);

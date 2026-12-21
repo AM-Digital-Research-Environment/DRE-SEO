@@ -524,8 +524,9 @@ requested on (`SiteHosts`, over the module's optional `DRESiteUrls\SiteUrls` ser
   default site's (or that of a site given the root of the primary host itself).
 * IndexNow URLs name their site's home host; the drain submits each host on its own, with
   that host's key file, which every host serves.
-* Every absolute URL these build, and the canonical and `og:url` of every page, are put on
-  the home host of their site. On a request under a name the rules do not know (an IP
+* `/llms.txt` is not served on a site's own host (`404`): it describes the default site.
+* Every absolute URL these build, the canonical and `og:url` of every page, and every URL in
+  its JSON-LD (breadcrumb, `WebSite`, linked records) are put on the home host of their site. On a request under a name the rules do not know (an IP
   address, an internal host), the router and `serverUrl()` copy that name; it is never
   advertised.
 
@@ -549,7 +550,7 @@ host it is served from; any other target, or one that would break the Markdown l
 left out, and `InstanceConfigTest` fails when a configured link would be. No title, no file:
 the route answers `404`. It is served `text/plain` (browsers show it rather than download
 it), with an ETag and `X-Robots-Tag: noindex`, and answers `404` while **Discourage
-indexing** is on.
+indexing** is on, and on a site's own host under DRE Site URLs.
 
 llms.txt is a convention, not a standard: no search engine is known to read it. It serves
 agents a person points at the site, which is also why it is cheap to keep accurate here.

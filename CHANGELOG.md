@@ -9,6 +9,11 @@ GitHub release and shipped no installable asset.
 
 ## [Unreleased]
 
+### Fixed
+
+- **`/llms.txt` is no longer served on a sub-site's own host** (with DRE Site URLs). It describes the default site, AMIRA, and on `wm2w.…` it sent agents there; it now answers `404` on a site's own host, and is unchanged on the primary host ([#18](https://github.com/AM-Digital-Research-Environment/DRE-SEO/issues/18)).
+- **JSON-LD URLs name the site's home host** (with DRE Site URLs). The breadcrumb, the `WebSite` and `DataCatalog` nodes and linked records took their URLs from the router, which copies the request's host; on a request under a name the rules do not know (an IP address, an internal host), every URL of a JSON-LD block on that host is now moved to the site's home host, as the canonical already was ([#19](https://github.com/AM-Digital-Research-Environment/DRE-SEO/issues/19)).
+
 ## [1.7.0] - 2026-12-21
 
 ### Added

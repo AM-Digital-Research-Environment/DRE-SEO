@@ -193,11 +193,16 @@ class SitemapController extends AbstractActionController
      * The agents' guide ({@see LlmsTxt}). Not served while the staging switch
      * is on, for the reason a staging site names no sitemap: it would send
      * agents to a site that is not to be used. Not served either when the
-     * instance configured none, or has no default site for `{site}` links.
+     * instance configured none, or has no default site for `{site}` links,
+     * or on a site's own host (DRE Site URLs): the guide describes the
+     * default site, and a sub-site's host would send agents elsewhere.
      */
     public function llmsAction(): Response
     {
-        if (!$this->llms->isConfigured() || $this->settings->isOn('dre_seo_noindex_site')) {
+        if (
+            !$this->llms->isConfigured() || $this->settings->isOn('dre_seo_noindex_site')
+            || $this->hosts()->onDedicatedHost()
+        ) {
             return $this->respondWithStatus(404);
         }
         $site = $this->defaultSite->resolve();
