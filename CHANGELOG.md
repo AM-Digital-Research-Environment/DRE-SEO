@@ -9,6 +9,14 @@ GitHub release and shipped no installable asset.
 
 ## [Unreleased]
 
+### Added
+
+- **Sites on a host of their own** (DRE Site URLs (the `DRESiteUrls` module), optional): when its `DRESiteUrls\SiteUrls` service is present and its rules are on (`SiteHosts`), `/robots.txt` on a site's own host names only that site's sitemap, and `/sitemap.xml` and its children there are that site's, at that host's root; the primary host's `robots.txt` leaves such a site out. IndexNow URLs are queued under their site's home host, so each host is submitted with its own key file, which every host serves. Without the module, or with its rules off, nothing changes. A site given its own host still needs **Include in sitemap & IndexNow** ticked for its host to have a sitemap.
+
+### Fixed
+
+- **A request under an unknown host name no longer advertises it** (with DRE Site URLs): the canonical and `og:url` of every page, the sitemap URLs and the IndexNow URLs are put on the home host of their site, where the router and `serverUrl()` copied the request's `Host` (an IP address, an internal name).
+
 ## [1.6.0] - 2026-12-14
 
 ### Added

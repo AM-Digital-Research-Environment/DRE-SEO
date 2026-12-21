@@ -29,6 +29,7 @@ final class SiteScopeFactory implements FactoryInterface
             $siteSettings instanceof SiteSettings ? $siteSettings : null,
             $api instanceof ApiManager ? $api : null,
             $sites,
+            SiteHosts::fromContainer($container),
         );
     }
 }

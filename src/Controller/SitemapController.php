@@ -12,6 +12,7 @@ use DRESeo\Service\ProjectResolver;
 use DRESeo\Service\RobotsTxt;
 use DRESeo\Service\SettingsGate;
 use DRESeo\Service\SiteHome;
+use DRESeo\Service\SiteHosts;
 use DRESeo\Service\SiteScope;
 use DRESeo\Service\Sitemap\SitemapDocument;
 use DRESeo\Service\SitemapGenerator;
@@ -32,6 +33,11 @@ use Omeka\Api\Representation\SiteRepresentation;
  *   /robots.txt                points crawlers at the sitemap
  *   /llms.txt                  points language-model agents at the MCP server, API and data
  *   /{indexnow-key}.txt        IndexNow ownership key
+ *
+ * The host-root endpoints answer for the host they are requested on. With
+ * DRE Site URLs giving a site a host of its own, that host's robots.txt names
+ * only that site's sitemap and its `/sitemap*.xml` are that site's; the
+ * primary host's robots.txt leaves such a site out ({@see SiteHosts}).
  *
  * A sitemap that cannot be built — the database is down and no recent copy
  * is cached, or another request is still rebuilding it — is answered 503 with
@@ -167,12 +173,12 @@ class SitemapController extends AbstractActionController
         $sitemaps = [];
         if ($this->sitemapEnabled()) {
             if ($this->siteScope !== null) {
-                foreach ($this->siteScope->sitemapSites() as $site) {
+                foreach ($this->siteScope->sitemapSitesHere() as $site) {
                     $sitemaps[] = $this->siteScope->sitemapUrl($site, $this->hostUrl($site), $this->siteUrl($site));
                 }
             } else {
                 $site = $this->defaultSite->get();
-                if ($site !== null) {
+                if ($site !== null && $this->hosts()->listedHere((string) $site->slug())) {
                     $sitemaps[] = $this->hostUrl($site) . '/sitemap.xml';
                 }
             }
@@ -227,9 +233,11 @@ class SitemapController extends AbstractActionController
 
     /**
      * The site the sitemap speaks for: the route's `site-slug` for per-site
-     * sitemaps (`/s/{slug}/sitemap*.xml`), else the default site at the host
-     * root. A database that cannot be read throws, and {@see onDispatch()}
-     * answers 503: a 404 would tell a crawler the sitemap is gone.
+     * sitemaps (`/s/{slug}/sitemap*.xml`), else the site at the root of this
+     * request's host (DRE Site URLs), else the default site, unless its
+     * sitemap lives at another address. A database that cannot be read
+     * throws, and {@see onDispatch()} answers 503: a 404 would tell a crawler
+     * the sitemap is gone.
      */
     private function resolveSite(): ?SiteRepresentation
     {
@@ -242,11 +250,16 @@ class SitemapController extends AbstractActionController
             $default = $this->defaultSite->resolve();
             return ($default !== null && (string) $default->slug() === $slug) ? $default : null;
         }
+        $hostSite = $this->hosts()->currentHostSite();
+        if ($hostSite !== null) {
+            $site = $this->siteScope?->siteBySlug($hostSite);
+            return ($site !== null && $this->siteScope?->sitemapIncluded($site)) ? $site : null;
+        }
         $site = $this->defaultSite->resolve();
         if ($site === null) {
             return null;
         }
-        if ($this->siteScope !== null && !$this->siteScope->sitemapIncluded($site)) {
+        if ($this->siteScope !== null && (!$this->siteScope->sitemapIncluded($site) || !$this->siteScope->servesRootSitemap($site))) {
             return null;
         }
         return $site;
@@ -254,20 +267,23 @@ class SitemapController extends AbstractActionController
 
     /**
      * Base URL for child sitemap locs inside an index: `/s/{slug}` for per-site
-     * sitemaps, host root for the default site's root `/sitemap.xml`.
+     * sitemaps, host root for a root `/sitemap.xml`.
      */
     private function childBaseUrl(SiteRepresentation $site): string
     {
         $slug = (string) $this->params()->fromRoute('site-slug', '');
-        if ($slug !== '' || ($this->siteScope !== null && !$this->siteScope->isDefaultSite($site))) {
-            return $this->siteUrl($site);
-        }
-        return $this->hostUrl($site);
+        return $slug !== '' ? $this->siteUrl($site) : $this->hostUrl($site);
     }
 
+    /**
+     * The site's base URL, absolute. On the site's home host when DRE Site
+     * URLs knows it, so a request on another name (an IP address, an
+     * internal host) cannot put that name into a sitemap; else the router's,
+     * on the request's host as ever.
+     */
     private function siteUrl(SiteRepresentation $site): string
     {
-        return rtrim(
+        return $this->hosts()->siteUrl((string) $site->slug()) ?? rtrim(
             $this->url()->fromRoute('site', ['site-slug' => $site->slug()], ['force_canonical' => true]),
             '/'
         );
@@ -275,12 +291,12 @@ class SitemapController extends AbstractActionController
 
     private function hostUrl(SiteRepresentation $site): string
     {
-        $parts = parse_url($this->siteUrl($site));
-        $host = ($parts['scheme'] ?? 'https') . '://' . ($parts['host'] ?? '');
-        if (!empty($parts['port'])) {
-            $host .= ':' . $parts['port'];
-        }
-        return $host;
+        return SiteHosts::origin($this->siteUrl($site));
+    }
+
+    private function hosts(): SiteHosts
+    {
+        return $this->siteScope?->hosts() ?? new SiteHosts();
     }
 
     /**

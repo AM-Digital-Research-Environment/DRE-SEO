@@ -45,7 +45,14 @@ final class SiteScope
         private readonly ?SiteSettings $siteSettings = null,
         private readonly ?ApiManager $api = null,
         private readonly array $configuredSitemapSites = [],
+        private readonly SiteHosts $hosts = new SiteHosts(),
     ) {
+    }
+
+    /** Which host each site lives on (DRE Site URLs, when installed). */
+    public function hosts(): SiteHosts
+    {
+        return $this->hosts;
     }
 
     /** Whether a site is kept out of search engines via its own site setting. */
@@ -156,13 +163,45 @@ final class SiteScope
     }
 
     /**
+     * Public, indexable sites whose sitemap belongs in the robots.txt of this
+     * request's host ({@see SiteHosts::listedHere()}): on a site's own host,
+     * that site alone; on the primary host, every site that lives there.
+     *
+     * @return list<SiteRepresentation>
+     */
+    public function sitemapSitesHere(): array
+    {
+        return array_values(array_filter(
+            $this->sitemapSites(),
+            fn (SiteRepresentation $site): bool => $this->hosts->listedHere((string) $site->slug()),
+        ));
+    }
+
+    /**
+     * Whether `$site`'s sitemap index is `/sitemap.xml` at the root of its
+     * host: a site served at the root of a host (DRE Site URLs), else the
+     * default site, which keeps AMIRA's existing URL unless another site
+     * holds the root of the primary host.
+     */
+    public function servesRootSitemap(SiteRepresentation $site): bool
+    {
+        if ($this->hosts->isActive()) {
+            if ($this->hosts->atHostRoot((string) $site->slug())) {
+                return true;
+            }
+            return $this->isDefaultSite($site) && !$this->hosts->primaryHostHasRootSite();
+        }
+        return $this->isDefaultSite($site);
+    }
+
+    /**
      * The site's sitemap index URL: `/sitemap.xml` at the host root for the
-     * default site (preserving AMIRA's existing URL), and `/s/{slug}/sitemap.xml`
-     * for every other site.
+     * site that holds it ({@see servesRootSitemap()}), and
+     * `{site URL}/sitemap.xml` (`/s/{slug}/sitemap.xml`) for every other site.
      */
     public function sitemapUrl(SiteRepresentation $site, string $hostUrl, string $siteUrl): string
     {
-        return $this->isDefaultSite($site)
+        return $this->servesRootSitemap($site)
             ? rtrim($hostUrl, '/') . '/sitemap.xml'
             : rtrim($siteUrl, '/') . '/sitemap.xml';
     }

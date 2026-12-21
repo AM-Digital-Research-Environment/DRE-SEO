@@ -216,7 +216,7 @@ class HeadMetadata
         // redirect (302) to this `/s/{slug}/page/{slug}` URL, so a canonical
         // there would name a redirect chain. The sitemap, IndexNow and the
         // WebSite node use the same URL ({@see SiteHome}).
-        $canonical = $page->siteUrl($site->slug(), true);
+        $canonical = $this->onHomeHost($page->siteUrl($site->slug(), true), $site);
         $this->head->canonical($view, $canonical);
 
         // The home page is the site: its link preview carries the site's
@@ -315,7 +315,7 @@ class HeadMetadata
         // parameters) keeps facet/sort variants from looking like duplicate
         // content while staying safe for paginated pages (no collapsing page
         // 2 onto page 1).
-        $current = self::withoutTracking($view->serverUrl(true));
+        $current = $this->onHomeHost(self::withoutTracking($view->serverUrl(true)), $site);
         $this->head->canonical($view, $current);
 
         // Only noindex faceted / paginated / sorted variants (which carry a
@@ -348,7 +348,7 @@ class HeadMetadata
             // The trail the theme shows above the item set (dreBreadcrumb()),
             // ending at the item set's own page URL as the helper's does.
             try {
-                $breadcrumb = $this->structuredData->breadcrumb($view, $itemSet, $site, $itemSet->siteUrl($site->slug(), true));
+                $breadcrumb = $this->structuredData->breadcrumb($view, $itemSet, $site, $this->onHomeHost($itemSet->siteUrl($site->slug(), true), $site));
             } catch (\Throwable $e) {
                 $breadcrumb = null;
             }
@@ -433,7 +433,7 @@ class HeadMetadata
         // A page nothing else described (a search page, another module's page)
         // is canonical without its query string.
         if (!$this->head->has('canonical')) {
-            $this->head->canonical($view, self::withoutQuery($view->serverUrl(true)));
+            $this->head->canonical($view, $this->onHomeHost(self::withoutQuery($view->serverUrl(true)), $site));
         }
         if (!$this->head->has('og:title')) {
             // Mirror the rendered <title>'s leading segment as og/twitter title.
@@ -448,7 +448,7 @@ class HeadMetadata
             $this->head->openGraph($view, ['og:description' => $description]);
         }
         if (!$this->head->has('og:url')) {
-            $this->head->property($view, 'og:url', self::withoutQuery($view->serverUrl(true)));
+            $this->head->property($view, 'og:url', $this->onHomeHost(self::withoutQuery($view->serverUrl(true)), $site));
         }
     }
 
@@ -606,10 +606,21 @@ class HeadMetadata
         SiteRepresentation $site
     ): ?string {
         try {
-            return $resource->siteUrl($site->slug(), true);
+            return $this->onHomeHost($resource->siteUrl($site->slug(), true), $site);
         } catch (\Throwable $e) {
             return null;
         }
+    }
+
+    /**
+     * An absolute URL on the home host of the site it belongs to. The router
+     * and serverUrl() copy the request's host, and a request on a name DRE
+     * Site URLs does not know (an IP address, an internal host) must not
+     * advertise that name as canonical. Untouched without that module.
+     */
+    private function onHomeHost(string $url, ?SiteRepresentation $site): string
+    {
+        return $this->siteScope?->hosts()->onHomeHost($url, $site !== null ? (string) $site->slug() : null) ?? $url;
     }
 
     private function resolveDefaultImage(PhpRenderer $view, ?SiteRepresentation $site = null): ?string

@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace DRESeo\Test\Service;
 
 use DRESeo\Service\CitationData;
+use DRESeo\Service\DefaultSite;
 use DRESeo\Service\CitationKindMap;
 use DRESeo\Service\CitationMeta;
 use DRESeo\Service\HeadMetadata;
@@ -15,7 +16,10 @@ use DRESeo\Service\SearchPage;
 use DRESeo\Service\SettingsGate;
 use DRESeo\Service\Signposting;
 use DRESeo\Service\SiteHome;
+use DRESeo\Service\SiteHosts;
+use DRESeo\Service\SiteScope;
 use DRESeo\Service\StructuredData;
+use DRESeo\Test\Double\FakeSiteUrls;
 use Laminas\View\Renderer\PhpRenderer;
 use Omeka\Api\Representation\ItemRepresentation;
 use Omeka\Api\Representation\ItemSetRepresentation;
@@ -35,7 +39,8 @@ final class HeadMetadataTest extends TestCase
     private static function headMetadataService(
         array $settings = [],
         ?LinkedDataIdentity $identity = null,
-        ?ImageDimensions $dimensions = null
+        ?ImageDimensions $dimensions = null,
+        ?SiteScope $siteScope = null
     ): HeadMetadata {
         $config = require __DIR__ . '/../../config/module.config.php';
         $citation = $config['dre_seo']['citation'];
@@ -62,6 +67,7 @@ final class HeadMetadataTest extends TestCase
             new Signposting($structuredData, $identity),
             $identity,
             $dimensions,
+            $siteScope,
         );
     }
 
@@ -251,6 +257,49 @@ final class HeadMetadataTest extends TestCase
 
         $this->assertSame('https://example.test/s/amira/item?fulltext_search=gender', $view->links('canonical')[0]['href']);
         $this->assertSame(['noindex, follow'], $view->meta('robots'));
+    }
+
+    /**
+     * With DRE Site URLs, a page requested on a name its rules do not know
+     * (an IP address, an internal host) is canonical on the site's home host:
+     * the router and serverUrl() would copy the name of the request.
+     */
+    public function testARequestOnAnUnknownHostIsCanonicalOnTheSitesHomeHost(): void
+    {
+        $site = self::amiraSite();
+        $settings = new Settings();
+        $settings->set('default_site', 1);
+        $scope = new SiteScope(
+            new SettingsGate($settings),
+            new DefaultSite($this->createStub(\Omeka\Api\Manager::class), $settings),
+            null,
+            null,
+            [],
+            new SiteHosts(new FakeSiteUrls(['wm2w' => 'wm2w.example.test'], [], 'data.example.test', '10.0.0.5')),
+        );
+
+        $item = new ItemRepresentation('A record', 4, 'Person', [], 'http://10.0.0.5/s/amira/item/42', 42);
+        $record = new PhpRenderer('http://10.0.0.5/s/amira/item/42');
+        $head = self::headMetadataService([], null, null, $scope);
+        $head->applyResource($record, $item, $site);
+        $head->applyGlobals($record, $site);
+        $this->assertSame('https://data.example.test/s/amira/item/42', $record->links('canonical')[0]['href']);
+        $this->assertSame(['https://data.example.test/s/amira/item/42'], $record->meta('og:url'));
+
+        $browse = new PhpRenderer('http://10.0.0.5/s/amira/item?fulltext_search=gender');
+        self::headMetadataService([], null, null, $scope)->applyBrowse($browse, $site);
+        $this->assertSame('https://data.example.test/s/amira/item?fulltext_search=gender', $browse->links('canonical')[0]['href']);
+
+        // A page nothing else described: the gap-fill moves too.
+        $other = new PhpRenderer('http://10.0.0.5/s/amira/some-module?sort=title');
+        self::headMetadataService([], null, null, $scope)->applyGlobals($other, $site);
+        $this->assertSame('https://data.example.test/s/amira/some-module', $other->links('canonical')[0]['href']);
+        $this->assertSame(['https://data.example.test/s/amira/some-module'], $other->meta('og:url'));
+
+        // Without the module the request's host stands, as it always has.
+        $plain = new PhpRenderer('http://10.0.0.5/s/amira/item?fulltext_search=gender');
+        self::headMetadataService()->applyBrowse($plain, $site);
+        $this->assertSame('http://10.0.0.5/s/amira/item?fulltext_search=gender', $plain->links('canonical')[0]['href']);
     }
 
     public function testAnItemSetPageStatesItsBreadcrumbOnItsCleanURLOnly(): void

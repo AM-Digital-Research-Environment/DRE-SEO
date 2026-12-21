@@ -8,6 +8,7 @@ use DRESeo\Service\PageSeoStore;
 use DRESeo\Service\PingQueue;
 use DRESeo\Service\ProjectResolver;
 use DRESeo\Service\SettingsGate;
+use DRESeo\Service\SiteHosts;
 use DRESeo\Service\SiteScope;
 use DRESeo\Service\SitemapGenerator;
 use Laminas\EventManager\EventInterface;
@@ -274,6 +275,11 @@ final class ContentChanges
      * to noindex, not a record or item set outside the site, and not an item
      * set whose page redirects to its research project.
      *
+     * Each URL names its site's home host ({@see SiteHosts::onHomeHost()}):
+     * IndexNow takes one host per submission and checks the key on that
+     * host, and a save made through the API on another name (a sync calling
+     * an internal host) must not submit that name.
+     *
      * @return list<string>
      */
     private function resourcePublicUrls(object $resource): array
@@ -286,8 +292,14 @@ final class ContentChanges
             return [];
         }
         $urls = [];
+        $hosts = $this->services->has(SiteScope::class)
+            ? $this->services->get(SiteScope::class)->hosts()
+            : SiteHosts::fromContainer($this->services);
         foreach ($sites as $site) {
             $url = $this->resourceUrlForSite($resource, $site);
+            if ($url !== null) {
+                $url = $hosts->onHomeHost($url, (string) $site->slug());
+            }
             if ($url !== null && !in_array($url, $urls, true)) {
                 $urls[] = $url;
             }

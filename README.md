@@ -509,6 +509,29 @@ characters, `$` the end; the longest match wins, Allow a tie), and overridable f
 `config/local.config.php`. While **Discourage indexing** is on, robots.txt is
 `Disallow: /` alone.
 
+### Sites on a host of their own (DRE Site URLs)
+
+DRE Site URLs (the `DRESiteUrls` module) can give a
+site a host of its own (`wm2w.…/item/5`) or drop `/s/` on the primary host. When it is
+installed and its rules are on, the host-root endpoints answer for the host they are
+requested on (`SiteHosts`, over the module's optional `DRESiteUrls\SiteUrls` service):
+
+* On a site's own host, `/robots.txt` names that site's sitemap alone, and `/sitemap.xml`
+  and its children are that site's, at that host's root. The site still needs **Include in
+  sitemap & IndexNow** ticked, like any site other than the default one; without it its host
+  names no sitemap and `/sitemap.xml` is `404` there.
+* On the primary host, `/robots.txt` leaves such a site out, and `/sitemap.xml` stays the
+  default site's (or that of a site given the root of the primary host itself).
+* IndexNow URLs name their site's home host; the drain submits each host on its own, with
+  that host's key file, which every host serves.
+* Every absolute URL these build, and the canonical and `og:url` of every page, are put on
+  the home host of their site. On a request under a name the rules do not know (an IP
+  address, an internal host), the router and `serverUrl()` copy that name; it is never
+  advertised.
+
+Without the module, or with its rules off, all of this behaves as before: every site on the
+request's host.
+
 ### llms.txt
 
 `/llms.txt` follows the [llmstxt.org](https://llmstxt.org) proposal: an H1 title, a
@@ -628,6 +651,7 @@ DRESeo/
 │       ├── ResourceSummary.php       # a record's description, or a generated one
 │       ├── SettingsGate.php          # typed reads of the dre_seo_* settings
 │       ├── DefaultSite.php           # the site the host-root endpoints speak for
+│       ├── SiteHosts.php             # which host each site lives on (DRE Site URLs, optional)
 │       ├── ViewLocale.php            # the page language
 │       ├── StructuredData.php        # schema.org JSON-LD of a record (forResource)
 │       ├── BreadcrumbTrail.php       # the trail: BreadcrumbList and dreBreadcrumb()
