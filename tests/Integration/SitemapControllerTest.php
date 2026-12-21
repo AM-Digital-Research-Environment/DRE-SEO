@@ -42,7 +42,7 @@ final class SitemapControllerTest extends OmekaTestCase
     private function dispatch(string $action, array $params = []): Response
     {
         $router = new TreeRouteStack();
-        $router->addRoute('site', Segment::factory(['route' => '/s/:site-slug']));
+        $router->addRoute('site', new Segment('/s/:site-slug'));
         $router->setRequestUri(new HttpUri('https://example.test/'));
         $event = new MvcEvent();
         $event->setRouter($router);
