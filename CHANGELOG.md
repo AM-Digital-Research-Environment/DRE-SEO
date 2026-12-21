@@ -9,6 +9,16 @@ GitHub release and shipped no installable asset.
 
 ## [Unreleased]
 
+## [1.7.2] - 2026-12-21
+
+### Fixed
+
+- `/llms.txt` told agents that each record has a page at `/s/amira/item/{id}`.
+  AMIRA's pages moved to `/amira/…` with DRE Site URLs, so the guide sent
+  agents through a redirect. A note may now name the site as `{site}`, as link
+  targets already could, and the record-page note uses it: it follows the
+  site's address wherever it lives.
+
 ## [1.7.1] - 2026-12-21
 
 ### Fixed
@@ -973,7 +983,8 @@ falls back to the 0.12 behaviour without it, and works with its 0.2.0 helper.
 Injection uses Omeka's head placeholder helpers via `view.show` / `view.layout` listeners —
 no theme edits, no third-party Composer dependencies, no database tables.
 
-[Unreleased]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.7.1...HEAD
+[Unreleased]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.7.2...HEAD
+[1.7.2]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.7.1...v1.7.2
 [1.7.1]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.5.0...v1.6.0
