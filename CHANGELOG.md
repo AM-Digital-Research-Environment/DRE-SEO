@@ -9,9 +9,11 @@ GitHub release and shipped no installable asset.
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-21
+
 ### Added
 
-- **Sites on a host of their own** (DRE Site URLs (the `DRESiteUrls` module), optional): when its `DRESiteUrls\SiteUrls` service is present and its rules are on (`SiteHosts`), `/robots.txt` on a site's own host names only that site's sitemap, and `/sitemap.xml` and its children there are that site's, at that host's root; the primary host's `robots.txt` leaves such a site out. IndexNow URLs are queued under their site's home host, so each host is submitted with its own key file, which every host serves. Without the module, or with its rules off, nothing changes. A site given its own host still needs **Include in sitemap & IndexNow** ticked for its host to have a sitemap.
+- **Sites on a host of their own**, with the optional DRE Site URLs module: when its `DRESiteUrls\SiteUrls` service is present and its rules are on (`SiteHosts`), `/robots.txt` on a site's own host names only that site's sitemap, and `/sitemap.xml` and its children there are that site's, at that host's root; the primary host's `robots.txt` leaves such a site out. IndexNow URLs are queued under their site's home host, so each host is submitted with its own key file, which every host serves. Without the module, or with its rules off, nothing changes. A site given its own host still needs **Include in sitemap & IndexNow** ticked for its host to have a sitemap.
 
 ### Fixed
 
@@ -964,7 +966,8 @@ falls back to the 0.12 behaviour without it, and works with its 0.2.0 helper.
 Injection uses Omeka's head placeholder helpers via `view.show` / `view.layout` listeners —
 no theme edits, no third-party Composer dependencies, no database tables.
 
-[Unreleased]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.4.0...v1.4.1
