@@ -9,6 +9,8 @@ GitHub release and shipped no installable asset.
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-21
+
 ### Fixed
 
 - **`/llms.txt` is no longer served on a sub-site's own host** (with DRE Site URLs). It describes the default site, AMIRA, and on `wm2w.…` it sent agents there; it now answers `404` on a site's own host, and is unchanged on the primary host ([#18](https://github.com/AM-Digital-Research-Environment/DRE-SEO/issues/18)).
@@ -971,7 +973,8 @@ falls back to the 0.12 behaviour without it, and works with its 0.2.0 helper.
 Injection uses Omeka's head placeholder helpers via `view.show` / `view.layout` listeners —
 no theme edits, no third-party Composer dependencies, no database tables.
 
-[Unreleased]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.7.1...HEAD
+[1.7.1]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.4.1...v1.5.0
