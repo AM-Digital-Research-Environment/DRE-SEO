@@ -32,6 +32,9 @@ GitHub release and shipped no installable asset.
   in reach at the top of the screen.
 - Every field of that table names its page and its column to a screen reader;
   none had a label.
+- The sitemap of a site named in its address (`/s/{slug}/sitemap.xml`, or one on
+  a host of its own) answers `503` when the database cannot be read, as the
+  default site's does, not `404`, which tells a crawler that it is gone.
 - **Admin → SEO states what is so.** Its warnings show as Omeka's warning boxes,
   in a readable colour, instead of pale orange text. Omeka's own JSON-LD is no
   longer reported as disabled when only the module's is off, and where both are

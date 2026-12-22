@@ -114,6 +114,24 @@ final class SitemapControllerTest extends OmekaTestCase
         $this->assertStringNotContainsString('Sitemap:', $robots->getContent());
     }
 
+    /**
+     * The same for a site's own sitemap, `/s/{slug}/sitemap.xml`: only a slug
+     * the database says no site has is a 404.
+     */
+    public function testASiteNamedByItsSlugThatCannotBeLookedUpIsA503(): void
+    {
+        $api = $this->createMock(Manager::class);
+        $api->expects($this->exactly(2))->method('search')->willReturnOnConsecutiveCalls(
+            $this->throwException(new \RuntimeException('database down')),
+            new ApiResponse([new FixedSite()]),
+        );
+        $this->services->setService('Omeka\ApiManager', $api);
+
+        $this->assertSame(503, $this->dispatch('index', ['site-slug' => 'icdl'])->getStatusCode());
+        // The failure is not remembered: the next lookup asks again.
+        $this->assertSame(404, $this->dispatch('index', ['site-slug' => 'icdl'])->getStatusCode());
+    }
+
     public function testAnItemsChunkPastTheLastIsNotFound(): void
     {
         $this->assertSame(200, $this->dispatch('items', ['chunk' => '1'])->getStatusCode());

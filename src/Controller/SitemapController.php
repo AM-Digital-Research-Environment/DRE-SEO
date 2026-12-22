@@ -236,7 +236,7 @@ class SitemapController extends AbstractActionController
         $slug = (string) $this->params()->fromRoute('site-slug', '');
         $named = $slug !== '' ? $slug : $this->hosts()->currentHostSite();
         if ($named !== null) {
-            $site = $this->siteScope->siteBySlug($named);
+            $site = $this->siteScope->resolveBySlug($named);
             return $site !== null && $this->siteScope->sitemapIncluded($site) ? $site : null;
         }
         $site = $this->defaultSite->resolve();

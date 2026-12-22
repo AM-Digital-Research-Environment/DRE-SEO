@@ -100,21 +100,32 @@ final class SiteScope
     }
 
     /**
-     * All sites on the installation (default site first when present).
+     * All sites on the installation (default site first when present); the
+     * default site alone when the database cannot list them.
      *
      * @return list<SiteRepresentation>
      */
     public function allSites(): array
     {
-        if ($this->sitesCache !== null) {
-            return $this->sitesCache;
-        }
         try {
-            $raw = $this->api->search('sites')->getContent();
+            return $this->readSites();
         } catch (\Throwable $e) {
             $default = $this->defaultSite->get();
             return $default !== null ? [$default] : [];
         }
+    }
+
+    /**
+     * As {@see allSites()}, except that a database that cannot be read throws.
+     *
+     * @return list<SiteRepresentation>
+     */
+    private function readSites(): array
+    {
+        if ($this->sitesCache !== null) {
+            return $this->sitesCache;
+        }
+        $raw = $this->api->search('sites')->getContent();
         $sites = [];
         foreach (is_iterable($raw) ? $raw : [] as $site) {
             if ($site instanceof SiteRepresentation) {
@@ -148,9 +159,25 @@ final class SiteScope
         return $out;
     }
 
+    /** The site, or null when there is none or the database cannot say. */
     public function siteBySlug(string $slug): ?SiteRepresentation
     {
-        foreach ($this->allSites() as $site) {
+        return self::withSlug($this->allSites(), $slug);
+    }
+
+    /**
+     * The site, or null when there is none; a database that cannot be read
+     * throws, as {@see DefaultSite::resolve()} does and for the same reason.
+     */
+    public function resolveBySlug(string $slug): ?SiteRepresentation
+    {
+        return self::withSlug($this->readSites(), $slug);
+    }
+
+    /** @param list<SiteRepresentation> $sites */
+    private static function withSlug(array $sites, string $slug): ?SiteRepresentation
+    {
+        foreach ($sites as $site) {
             if ((string) $site->slug() === $slug) {
                 return $site;
             }
