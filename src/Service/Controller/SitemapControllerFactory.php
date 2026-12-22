@@ -11,6 +11,7 @@ use DRESeo\Service\ProjectResolver;
 use DRESeo\Service\RobotsTxt;
 use DRESeo\Service\SettingsGate;
 use DRESeo\Service\SiteAddress;
+use DRESeo\Service\SiteLanguages;
 use DRESeo\Service\SiteScope;
 use DRESeo\Service\SitemapGenerator;
 use Laminas\ServiceManager\Factory\FactoryInterface;
@@ -35,6 +36,7 @@ final class SitemapControllerFactory implements FactoryInterface
             $container->get(RobotsTxt::class),
             $container->get(SiteScope::class),
             $container->get(LlmsTxt::class),
+            $container->get(SiteLanguages::class),
         );
     }
 }

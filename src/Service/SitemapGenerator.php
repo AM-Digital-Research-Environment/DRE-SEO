@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace DRESeo\Service;
 
+use DRESeo\Service\Sitemap\LanguageVersion;
 use DRESeo\Service\Sitemap\SitemapDocument;
 use DRESeo\Service\Sitemap\SitemapRepositoryInterface;
 use DRESeo\Service\Sitemap\UrlsetWriter;
@@ -97,6 +98,8 @@ class SitemapGenerator
      *                                 ({@see PageSeoStore::noindexPageIds()}),
      *                                 which a sitemap must not list; part of
      *                                 the cache key, so a change shows at once
+     * @param list<LanguageVersion> $versions the site in each of its languages,
+     *                                 itself included; empty for a site in one
      */
     public function buildPages(
         string $siteUrl,
@@ -104,12 +107,13 @@ class SitemapGenerator
         int $ttl,
         array $navTree = [],
         ?int $homepageId = null,
-        array $noindexIds = []
+        array $noindexIds = [],
+        array $versions = []
     ): SitemapDocument {
         $noindexIds = array_values(array_unique(array_map('intval', $noindexIds)));
         sort($noindexIds);
-        $cacheKey = $this->cacheKey($siteId, 'pages', $siteUrl, (string) $homepageId, implode(',', $noindexIds));
-        return $this->cache->remember($cacheKey, $ttl, function () use ($siteUrl, $siteId, $navTree, $homepageId, $noindexIds): string {
+        $cacheKey = $this->cacheKey($siteId, 'pages', $siteUrl, (string) $homepageId, implode(',', $noindexIds), ...self::versionScope($versions));
+        return $this->cache->remember($cacheKey, $ttl, function () use ($siteUrl, $siteId, $navTree, $homepageId, $noindexIds, $versions): string {
             // All public pages, keyed by id, less those kept out of the index.
             $pagesById = [];
             foreach ($this->repository->fetchPages($siteId) as $row) {
@@ -119,6 +123,10 @@ class SitemapGenerator
                 unset($pagesById[$id]);
             }
 
+            $counterparts = $versions === []
+                ? []
+                : $this->repository->pageCounterparts($siteId, self::otherSiteIds($siteId, $versions));
+
             $urls = [];
             $emitted = [];
             $pageUrl = fn (array $row, ?string $priority, ?string $changefreq): array => [
@@ -126,7 +134,14 @@ class SitemapGenerator
                 'lastmod'    => UrlsetWriter::w3cDate($row['modified'] ?? null),
                 'changefreq' => $changefreq,
                 'priority'   => $priority,
-            ];
+            ] + self::alternates($versions, static function (LanguageVersion $version) use ($row, $siteId, $counterparts): ?string {
+                $there = $version->siteId === $siteId
+                    ? ['id' => (int) $row['id'], 'slug' => (string) $row['slug']]
+                    : $counterparts[(int) $row['id']][$version->siteId] ?? null;
+                return $there !== null && !in_array($there['id'], $version->noindexPageIds, true)
+                    ? '/page/' . rawurlencode($there['slug'])
+                    : null;
+            });
 
             // Home first, at its own page URL — the URL its canonical names.
             // The host root and the site root only redirect there, so they are
@@ -163,11 +178,27 @@ class SitemapGenerator
      * Item-set pages. With $excludeProjectSets, an item set that stands for a
      * public research project is left out: its page redirects (301) to the
      * project item, which the items sitemap lists ({@see ProjectResolver}).
+     *
+     * @param list<LanguageVersion> $versions as for {@see buildPages()}
      */
-    public function buildItemSets(string $siteUrl, int $siteId, int $ttl, bool $excludeProjectSets = false): SitemapDocument
-    {
-        $cacheKey = $this->cacheKey($siteId, 'item-sets', $siteUrl, $excludeProjectSets ? 'projects-out' : '');
-        return $this->cache->remember($cacheKey, $ttl, function () use ($siteUrl, $siteId, $excludeProjectSets): string {
+    public function buildItemSets(
+        string $siteUrl,
+        int $siteId,
+        int $ttl,
+        bool $excludeProjectSets = false,
+        array $versions = []
+    ): SitemapDocument {
+        $cacheKey = $this->cacheKey($siteId, 'item-sets', $siteUrl, $excludeProjectSets ? 'projects-out' : '', ...self::versionScope($versions));
+        return $this->cache->remember($cacheKey, $ttl, function () use ($siteUrl, $siteId, $excludeProjectSets, $versions): string {
+            $held = [];
+            foreach ($versions as $version) {
+                if ($version->siteId !== $siteId) {
+                    $held[$version->siteId] = array_fill_keys(array_map('intval', array_column(
+                        $this->repository->fetchItemSets($version->siteId, $version->excludeProjectSets),
+                        'id'
+                    )), true);
+                }
+            }
             $urls = [];
             foreach ($this->repository->fetchItemSets($siteId, $excludeProjectSets) as $row) {
                 $urls[] = [
@@ -175,7 +206,7 @@ class SitemapGenerator
                     'lastmod'    => UrlsetWriter::w3cDate($row['modified'] ?? null),
                     'changefreq' => $this->changefreq('browse'),
                     'priority'   => $this->priority('section'),
-                ];
+                ] + self::recordAlternates($versions, $siteId, '/item-set/', (int) $row['id'], $held);
             }
             return $this->writer->renderUrlset($urls);
         }, $siteId);
@@ -186,24 +217,42 @@ class SitemapGenerator
      * when it is built, so a cached chunk is served without counting the
      * items; a chunk past the last throws \OutOfRangeException (the first
      * always exists, empty or not, as the index lists it).
+     *
+     * @param list<LanguageVersion> $versions as for {@see buildPages()}
      */
-    public function buildItems(string $siteUrl, int $siteId, int $chunk, int $ttl): SitemapDocument
+    public function buildItems(string $siteUrl, int $siteId, int $chunk, int $ttl, array $versions = []): SitemapDocument
     {
         $chunk = max(1, $chunk);
-        $cacheKey = $this->cacheKey($siteId, 'items-' . $chunk, $siteUrl, (string) $this->chunkSize());
-        return $this->cache->remember($cacheKey, $ttl, function () use ($siteUrl, $siteId, $chunk): string {
+        $cacheKey = $this->cacheKey($siteId, 'items-' . $chunk, $siteUrl, (string) $this->chunkSize(), ...self::versionScope($versions));
+        return $this->cache->remember($cacheKey, $ttl, function () use ($siteUrl, $siteId, $chunk, $versions): string {
             if ($chunk > 1 && $chunk > $this->itemChunkCount($siteId)) {
                 throw new \OutOfRangeException(sprintf('The items sitemap has no chunk %d.', $chunk));
             }
             $size = $this->chunkSize();
+            $rows = $this->repository->fetchItems($siteId, ($chunk - 1) * $size, $size);
+            // The rows are in id order, so their ends bound what the other
+            // versions are asked for.
+            $held = [];
+            if ($rows !== []) {
+                $from = (int) $rows[array_key_first($rows)]['id'];
+                $to = (int) $rows[array_key_last($rows)]['id'];
+                foreach ($versions as $version) {
+                    if ($version->siteId !== $siteId) {
+                        $held[$version->siteId] = array_fill_keys(
+                            $this->repository->itemIdsBetween($version->siteId, $from, $to),
+                            true
+                        );
+                    }
+                }
+            }
             $urls = [];
-            foreach ($this->repository->fetchItems($siteId, ($chunk - 1) * $size, $size) as $row) {
+            foreach ($rows as $row) {
                 $urls[] = [
                     'loc'        => $siteUrl . '/item/' . (int) $row['id'],
                     'lastmod'    => UrlsetWriter::w3cDate($row['modified'] ?? null),
                     'changefreq' => $this->changefreq('item'),
                     'priority'   => $this->priority('item'),
-                ];
+                ] + self::recordAlternates($versions, $siteId, '/item/', (int) $row['id'], $held);
             }
             return $this->writer->renderUrlset($urls);
         }, $siteId);
@@ -248,6 +297,80 @@ class SitemapGenerator
         $this->cache->destroy();
     }
 
+    // ─── Language versions ──────────────────────────────────────────────────
+
+    /**
+     * What the language versions add to a cache key: nothing for a site in one
+     * language. Every setting of theirs that decides an alternate is in it, so
+     * a change to one shows at once.
+     *
+     * @param list<LanguageVersion> $versions
+     * @return list<string>
+     */
+    private static function versionScope(array $versions): array
+    {
+        return $versions === [] ? [] : [serialize($versions)];
+    }
+
+    /**
+     * @param list<LanguageVersion> $versions
+     * @return list<int>
+     */
+    private static function otherSiteIds(int $siteId, array $versions): array
+    {
+        return array_values(array_filter(
+            array_map(static fn (LanguageVersion $version): int => $version->siteId, $versions),
+            static fn (int $id): bool => $id !== $siteId
+        ));
+    }
+
+    /**
+     * A record's alternates: its page in each version that holds it.
+     *
+     * @param list<LanguageVersion> $versions
+     * @param array<int,array<int,true>> $held the records of each other version, by site id
+     * @return array{alternates?:list<array{hreflang:string,href:string}>}
+     */
+    private static function recordAlternates(array $versions, int $siteId, string $path, int $id, array $held): array
+    {
+        return self::alternates(
+            $versions,
+            static fn (LanguageVersion $version): ?string =>
+                $version->siteId === $siteId || isset($held[$version->siteId][$id]) ? $path . $id : null
+        );
+    }
+
+    /**
+     * A URL's `alternates`, itself included as the protocol asks, or nothing
+     * when no other version has the page. The same set as in the page's head.
+     *
+     * @param list<LanguageVersion> $versions
+     * @param callable(LanguageVersion):?string $pathIn the page's path under a version's root, null when it has none
+     * @return array{alternates?:list<array{hreflang:string,href:string}>}
+     */
+    private static function alternates(array $versions, callable $pathIn): array
+    {
+        $links = [];
+        $default = null;
+        foreach ($versions as $version) {
+            $path = $pathIn($version);
+            if ($path === null) {
+                continue;
+            }
+            $links[] = ['hreflang' => $version->hreflang, 'href' => $version->siteUrl . $path];
+            if ($version->isDefault) {
+                $default = $version->siteUrl . $path;
+            }
+        }
+        if (count($links) < 2) {
+            return [];
+        }
+        if ($default !== null) {
+            $links[] = ['hreflang' => 'x-default', 'href' => $default];
+        }
+        return ['alternates' => $links];
+    }
+
     // ─── Helpers ────────────────────────────────────────────────────────────
 
     /** @param callable():int $count */
@@ -288,7 +411,7 @@ class SitemapGenerator
     /**
      * Cache key, namespaced by site id, and scoped by whatever else changes
      * the document's bytes: the host and site roots, the chunk size, the home
-     * page, the noindex pages, the project exclusion.
+     * page, the noindex pages, the project exclusion, the language versions.
      */
     private function cacheKey(int $siteId, string $section, string ...$scope): string
     {

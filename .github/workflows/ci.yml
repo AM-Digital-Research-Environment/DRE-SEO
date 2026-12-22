@@ -119,7 +119,7 @@ jobs:
       # Each check runs even when an earlier one fails, so a push reports every
       # category at once rather than revealing them one re-run at a time. The
       # job still fails if any of them does.
-      - name: Translation template is current
+      - name: Translation template and French catalogue are current
         id: i18n
         if: ${{ !cancelled() }}
         run: composer i18n:check
@@ -132,18 +132,20 @@ jobs:
       # a contributor without it can still commit the fix, regenerate the
       # template here and publish it as an artefact. The gate only fires when
       # the set of translatable strings changes — its `#:` references carry no
-      # line numbers — so this is not noise from code that merely moved.
+      # line numbers — so this is not noise from code that merely moved. The
+      # .mo files are compiled again too; a missing translation still has to be
+      # written, in language/fr.po.
       #
       # Deliberately not doing the same for phpstan-baseline.neon: with the
       # baseline in `includes`, its own entries are already suppressed during
       # analysis, so regenerating here would emit a baseline covering only the
       # *new* errors and silently drop the recorded debt. Regenerating it is a
       # deliberate act — see the header of phpstan.neon.dist.
-      - name: Regenerate the translation template
+      - name: Regenerate the translation files
         if: ${{ failure() && steps.i18n.outcome == 'failure' }}
         run: composer i18n
 
-      - name: Upload the regenerated template
+      - name: Upload the regenerated files
         if: ${{ failure() && steps.i18n.outcome == 'failure' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

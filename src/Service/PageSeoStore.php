@@ -57,14 +57,16 @@ class PageSeoStore
     }
 
     /**
-     * The pages whose indexing override is noindex.
+     * The pages whose indexing override is noindex: those of $siteId, read
+     * without moving the shared target, or else those of the current target.
      *
-     * @return int[]
+     * @return list<int>
      */
-    public function noindexPageIds(): array
+    public function noindexPageIds(?int $siteId = null): array
     {
+        $all = $siteId === null ? $this->all() : $this->siteSettings->get(self::KEY, [], $siteId);
         $ids = [];
-        foreach ($this->all() as $pageId => $overrides) {
+        foreach (is_array($all) ? $all : [] as $pageId => $overrides) {
             if (is_array($overrides) && ($overrides['robots'] ?? null) === self::NOINDEX) {
                 $ids[] = (int) $pageId;
             }

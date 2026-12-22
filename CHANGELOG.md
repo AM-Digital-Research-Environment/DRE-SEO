@@ -9,6 +9,29 @@ GitHub release and shipped no installable asset.
 
 ## [Unreleased]
 
+### Added
+
+- **Records and pages name their versions in other languages.** On sites the
+  Internationalisation module groups, each record, item set and paired page
+  carries `hreflang` links, with `x-default` on English, and
+  `og:locale:alternate`. Only a version that is public and open to search
+  engines is named, where that module links the other site's address whether
+  or not anything is there. Each language stays canonical at itself, and a
+  record keeps its one `/resource/{id}` in the JSON-LD.
+- **The sitemaps list the same versions**, as `<xhtml:link>` alternates, and a
+  page change rebuilds the sitemap of every language.
+- **Citation downloads follow the page's language.** A French page links
+  `/cite/{id}/{format}?lang=fr`: the plain-text citation, the types of theses
+  and authority records, and the French site's title and publisher.
+- **The module is in French**: its settings, the SEO screens, the citation
+  labels and the description generated for a record without one.
+  `composer i18n:check` also checks that the catalogue is complete, keeps its
+  placeholders and follows French typography, and that the compiled file is
+  current; the release zip has to hold it.
+
+Without the Internationalisation module, or for a site in no group, the pages
+and sitemaps are as they were.
+
 ### Fixed
 
 - **robots.txt blocks query variants at the sites' own addresses** (with DRE Site

@@ -21,6 +21,15 @@ final class InMemorySitemapRepository implements SitemapRepositoryInterface
     /** @var array<array{id:int,slug:string,modified:?string}> */
     public array $pages = [];
 
+    /** @var array<int,list<int>> the items of the other language versions, by site id */
+    public array $itemIdsOfSite = [];
+
+    /** @var array<int,array<array{id:int,modified:?string}>> the item sets of the other language versions, by site id */
+    public array $itemSetsOfSite = [];
+
+    /** @var array<int,array<int,array{id:int,slug:string}>> page id => site id => the page there */
+    public array $counterparts = [];
+
     /** Override for testing index chunking without manufacturing thousands of rows. */
     public ?int $itemCount = null;
 
@@ -46,11 +55,12 @@ final class InMemorySitemapRepository implements SitemapRepositoryInterface
     public function fetchItemSets(int $siteId, bool $excludeProjectSets = false): array
     {
         $this->fail();
+        $itemSets = $this->itemSetsOfSite[$siteId] ?? $this->itemSets;
         if (!$excludeProjectSets) {
-            return $this->itemSets;
+            return $itemSets;
         }
         return array_values(array_filter(
-            $this->itemSets,
+            $itemSets,
             fn (array $row): bool => !in_array($row['id'], $this->projectSetIds, true)
         ));
     }
@@ -59,6 +69,21 @@ final class InMemorySitemapRepository implements SitemapRepositoryInterface
     {
         $this->fail();
         return $this->pages;
+    }
+
+    public function itemIdsBetween(int $siteId, int $from, int $to): array
+    {
+        $this->fail();
+        return array_values(array_filter(
+            $this->itemIdsOfSite[$siteId] ?? [],
+            static fn (int $id): bool => $id >= $from && $id <= $to
+        ));
+    }
+
+    public function pageCounterparts(int $siteId, array $otherSiteIds): array
+    {
+        $this->fail();
+        return $this->counterparts;
     }
 
     public function latestItemChange(int $siteId, int $offset, int $limit): ?string

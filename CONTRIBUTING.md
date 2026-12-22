@@ -32,7 +32,7 @@ causes class-collision fatals that take down the whole site, not just the module
 
 | Script | What it checks |
 |---|---|
-| `composer i18n:check` | `language/template.pot` still matches the strings the sources mark for translation |
+| `composer i18n:check` | `language/template.pot` still matches the strings the sources mark for translation; `language/fr.po` translates every one, with the same placeholders and French spacing, and `language/fr.mo` is what it compiles to |
 | `composer lint` | PSR-12, through PHP_CodeSniffer (`composer lint:fix` repairs what it can) |
 | `composer analyse` | PHPStan at level 6, against the recorded baseline: the module and `tests/Integration` against the Omeka tree in `OMEKA_PATH` (`phpstan.neon.dist`), the unit suite against the shim (`phpstan.unit.neon.dist`) |
 | `composer test` | the PHPUnit unit suite (`tests/`, configured in `phpunit.xml.dist`) |
@@ -80,6 +80,11 @@ maintainer's machine (PHP 8.5 on PATH, Composer through its phar).
 - New user-facing strings go through Omeka's translator: `// @translate` at the end of the
   line in PHP, `$this->translate()` in `.phtml`. Then run `composer i18n` and commit the
   regenerated `language/template.pot`; `composer i18n:check` fails until you do.
+- **Every string has its French** in `language/fr.po`; run `composer i18n` again to compile
+  `fr.mo`, and commit both. Terms follow DRE-theme's `docs/GLOSSARY-FR.md`; a string Omeka
+  core also has keeps core's French, since all catalogues share one text domain. For the
+  same reason leave out the `Plural-Forms` header, or use core's three-form rule once a
+  string has a plural: another count makes Laminas throw on every French page.
 - Escape everything in `.phtml` templates (`$this->escapeHtml()` and friends).
 - Metadata correctness beats metadata volume. A wrong `schema.org` type or a mis-mapped
   citation field is worse for discovery than an absent one, because it teaches crawlers and

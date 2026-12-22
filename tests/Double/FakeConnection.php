@@ -29,6 +29,12 @@ final class FakeConnection extends Connection
     /** @var int[] item sets that stand for a public research project */
     public array $projectSetIds = [];
 
+    /** @var list<array{id:int,site_id:int,slug:string,is_public:int}> the pages of every site, for pairing them */
+    public array $sitePages = [];
+
+    /** @var list<array{page_id:int,related_page_id:int}> Internationalisation's page relations */
+    public array $pageRelations = [];
+
     /** @var string[] */
     public array $queries = [];
 
@@ -72,6 +78,16 @@ final class FakeConnection extends Connection
                 ));
             }
             return $rows;
+        }
+        if (str_contains($query, 'FROM site_page_relation')) {
+            return $this->pageRelations;
+        }
+        if (preg_match('/FROM site_page WHERE site_id IN \(([\d, ]+)\)/', $query, $matches)) {
+            $sites = array_map('intval', explode(',', $matches[1]));
+            return array_values(array_filter(
+                $this->sitePages,
+                static fn (array $row): bool => in_array($row['site_id'], $sites, true)
+            ));
         }
         if (str_contains($query, 'FROM site_page')) {
             return $this->pages[$siteId] ?? [];

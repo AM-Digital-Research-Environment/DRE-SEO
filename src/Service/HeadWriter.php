@@ -71,6 +71,25 @@ final class HeadWriter
     }
 
     /**
+     * The page's language versions, as `<link rel="alternate" hreflang>`; the
+     * first set written stands. Internationalisation appends a set of its own
+     * in the layout pass, without asking whether the other page exists, unless
+     * the head already has one.
+     *
+     * @param list<array{hreflang:string,href:string}> $links
+     */
+    public function languageVersions(PhpRenderer $view, array $links): void
+    {
+        if ($links === [] || $this->has('hreflang')) {
+            return;
+        }
+        foreach ($links as $link) {
+            $view->headLink(['rel' => 'alternate', 'hreflang' => $link['hreflang'], 'href' => $link['href']]);
+        }
+        $this->mark('hreflang');
+    }
+
+    /**
      * The share-card image, with its alt text and, when it is known, its
      * pixel size, so a preview can be laid out before the image loads.
      *
@@ -146,6 +165,12 @@ final class HeadWriter
     public function property(PhpRenderer $view, string $property, string $content): void
     {
         $view->headMeta()->setProperty($property, $content);
+    }
+
+    /** A `<meta property>` added beside any of the same property: a list, such as og:locale:alternate. */
+    public function appendProperty(PhpRenderer $view, string $property, string $content): void
+    {
+        $view->headMeta()->appendProperty($property, $content);
     }
 
     /** A `<meta name>` added beside any of the same name: verification tokens, the Twitter card. */

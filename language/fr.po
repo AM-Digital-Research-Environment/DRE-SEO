@@ -1,0 +1,425 @@
+# DRE SEO, French
+#
+# Terms follow DRE-theme's docs/GLOSSARY-FR.md. Compile with: composer i18n
+# No Plural-Forms header: no string here has a plural, and a rule that differs
+# from Omeka core's French (three forms) would fail every French page.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: DRE SEO\n"
+"Report-Msgid-Bugs-To: https://github.com/AM-Digital-Research-Environment/DRE-SEO/issues\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "%1$s and %2$s"
+msgstr "%1$s et %2$s"
+
+msgid "%1$s by %2$s"
+msgstr "%1$s par %2$s"
+
+msgid "%1$s items, %2$s sets, %3$s pages"
+msgstr "%1$s contenus, %2$s collections, %3$s pages"
+
+msgid "%1$s — %2$s in %3$s."
+msgstr "%1$s — %2$s dans %3$s."
+
+msgid "%1$s, %2$s et al."
+msgstr "%1$s, %2$s et al."
+
+msgid "%1$s, in %2$s"
+msgstr "%1$s, dans %2$s"
+
+msgid "150–160 characters"
+msgstr "150 à 160 caractères"
+
+msgid "A 8–128 character hex key you choose. The module serves it at /{key}.txt so IndexNow can verify ownership. Generate one with: openssl rand -hex 16."
+msgstr "Clé hexadécimale de 8 à 128 caractères, que vous choisissez. Le module la sert à l’adresse /{key}.txt pour qu’IndexNow puisse vérifier que le site vous appartient. Pour en générer une : openssl rand -hex 16."
+
+msgid "A research project is both an item and the item set of its collection. When on, the item set’s page answers with a permanent redirect (301) to the project item, which is then the project’s one page in search engines and the sitemap. An item set is a project’s when its “Is Part Of” links to the public project item, or the public project item has the same dre:id."
+msgstr "Un projet de recherche est à la fois un contenu et la collection qui réunit ses documents. Si l’option est activée, la page de la collection redirige de façon permanente (301) vers le contenu du projet, qui devient la seule page du projet dans les moteurs de recherche et le plan du site. Une collection est celle d’un projet lorsque son lien « Est une partie de » mène au contenu public du projet, ou que ce contenu a le même dre:id."
+
+msgid "AMIRA holds the description of this material, not the material itself. Requests for access go to the research project named in the record."
+msgstr "AMIRA conserve la description de ces documents, et non les documents eux-mêmes. Les demandes d’accès sont à adresser au projet de recherche indiqué dans la notice."
+
+msgid "Access statement for research items"
+msgstr "Mention d’accès des documents de recherche"
+
+msgid "Actions"
+msgstr "Actions"
+
+msgid "Adds Highwire Press (citation_*) and Dublin Core (DC.*) <meta> tags to resource pages so the Zotero Connector, Google Scholar and reference managers capture each item as a proper reference. Also powers the formatted Chicago/APA/MLA citations shown on record pages and the BibTeX/RIS/CSL-JSON downloads at /cite. Recommended."
+msgstr "Ajoute aux pages des ressources les balises <meta> Highwire Press (citation_*) et Dublin Core (DC.*), grâce auxquelles le connecteur Zotero, Google Scholar et les logiciels de gestion bibliographique enregistrent chaque contenu comme une référence complète. Sert aussi aux citations Chicago/APA/MLA affichées sur les pages des notices et aux téléchargements BibTeX/RIS/CSL-JSON à l’adresse /cite. Recommandé."
+
+msgid "Adds structured data (Person, Place, Organization, CreativeWork/Dataset, scholarly types …) to resource pages for richer search results and Google Dataset Search. With DRE Linked Data installed, each record is identified by its permanent /resource/{id} URI. Recommended. Omeka embeds a second JSON-LD block of its own that contradicts this one; switch it off in the site’s settings (“Disable JSON-LD embed”)."
+msgstr "Ajoute aux pages des ressources des données structurées (Person, Place, Organization, CreativeWork/Dataset, types savants…) pour enrichir les résultats de recherche et alimenter Google Dataset Search. Avec DRE Linked Data, chaque notice est identifiée par son URI permanent /resource/{id}. Recommandé. Omeka intègre son propre bloc JSON-LD, qui contredit celui-ci ; désactivez-le dans les paramètres du site (« Désactiver la diffusion intégrée des ressources en JSON-LD »)."
+
+msgid "Appended to conditionsOfAccess in research-item JSON-LD on this site. Blank inherits the global access statement."
+msgstr "Ajoutée à conditionsOfAccess dans le JSON-LD des documents de recherche de ce site. Si le champ est vide, la mention d’accès générale s’applique."
+
+msgid "As catalogued"
+msgstr "Selon la notice"
+
+msgid "Authority record"
+msgstr "Notice d’autorité"
+
+msgid "Bing Webmaster verification"
+msgstr "Validation Bing Webmaster"
+
+msgid "Breadcrumb landing pages"
+msgstr "Pages d’accueil du fil d’Ariane"
+
+msgid "Citation tags (Zotero / Scholar)"
+msgstr "Balises de citation (Zotero / Scholar)"
+
+msgid "Class %1$s (%2$s): %3$s items; no %4$s"
+msgstr "Classe %1$s (%2$s) : %3$s contenus ; élément manquant : %4$s"
+
+msgid "Closes the schema.org conditionsOfAccess of every research item (an item that is part of a project), after its recorded access rights. Leave blank for the default, translated into the page language: “AMIRA holds the description of this material, not the material itself. Requests for access go to the research project named in the record.”"
+msgstr "Termine le champ schema.org conditionsOfAccess de chaque document de recherche (un contenu qui fait partie d’un projet), après les droits d’accès enregistrés. Laissez le champ vide pour utiliser la mention par défaut, traduite dans la langue de la page : « AMIRA conserve la description de ces documents, et non les documents eux-mêmes. Les demandes d’accès sont à adresser au projet de recherche indiqué dans la notice. »"
+
+msgid "Configure defaults & verification"
+msgstr "Configurer les valeurs par défaut et la validation"
+
+msgid "Covering %1$s public items, %2$s item sets and %3$s pages."
+msgstr "Couvre %1$s contenus publics, %2$s collections et %3$s pages."
+
+msgid "Default (index)"
+msgstr "Par défaut (indexer)"
+
+msgid "Default (module configuration)"
+msgstr "Par défaut (configuration du module)"
+
+msgid "Default meta description"
+msgstr "Méta-description par défaut"
+
+msgid "Default share image"
+msgstr "Image de partage par défaut"
+
+msgid "Default social share image"
+msgstr "Image par défaut pour le partage sur les réseaux sociaux"
+
+msgid "Disabled"
+msgstr "Désactivé"
+
+msgid "Discourage search engines from indexing the whole site"
+msgstr "Dissuader les moteurs de recherche d’indexer l’ensemble du site"
+
+msgid "Discourage search engines from indexing this site"
+msgstr "Dissuader les moteurs de recherche d’indexer ce site"
+
+msgid "Edit per-page SEO"
+msgstr "Modifier le SEO page par page"
+
+msgid "Emit citations (Zotero / Google Scholar / record page)"
+msgstr "Publier les citations (Zotero / Google Scholar / page de la notice)"
+
+msgid "Emit schema.org JSON-LD"
+msgstr "Publier le JSON-LD schema.org"
+
+msgid "Emitted as twitter:site on this site’s pages. Blank inherits the global handle; write “none” to omit twitter:site on this site."
+msgstr "Publié dans twitter:site sur les pages de ce site. Si le champ est vide, le compte général s’applique ; écrivez « none » pour omettre twitter:site sur ce site."
+
+msgid "Enabled"
+msgstr "Activé"
+
+msgid "Every resource template in use has a schema.org type and a citation kind."
+msgstr "Chaque modèle de ressource utilisé a un type schema.org et un type de citation."
+
+msgid "Exclude this site"
+msgstr "Exclure ce site"
+
+msgid "Excluded"
+msgstr "Exclu"
+
+msgid "Failed URLs are not resent. Once the cause is fixed (the key, the host), re-queue them by running scripts/drain-indexnow.php --retry-failed on the server; the job log says what IndexNow answered."
+msgstr "Les URL en échec ne sont pas renvoyées. Une fois la cause corrigée (la clé, l’hôte), remettez-les en file d’attente en exécutant scripts/drain-indexnow.php --retry-failed sur le serveur ; le journal de la tâche donne la réponse d’IndexNow."
+
+msgid "Fallback description for pages of this site without their own description. Blank: uses the site summary, then the global default description."
+msgstr "Description des pages de ce site qui n’en ont pas. Si le champ est vide : le résumé du site, puis la description générale par défaut."
+
+msgid "Feature"
+msgstr "Fonction"
+
+msgid "Generates a sitemap index plus per-type child sitemaps for all public resources, and a robots.txt that points at it."
+msgstr "Génère un index de plans du site et un plan par type pour toutes les ressources publiques, ainsi qu’un robots.txt qui y renvoie."
+
+msgid "Google Search Console verification"
+msgstr "Validation Google Search Console"
+
+msgid "Homepage URL of the publisher organisation in this site’s WebSite JSON-LD."
+msgstr "URL de la page d’accueil de l’organisation éditrice, dans le JSON-LD WebSite de ce site."
+
+msgid "How long a generated sitemap is cached before it is rebuilt on the next request. Left blank, the default: 86400 (24h). 0 turns the cache off, and every request builds the sitemap live. Use the “Regenerate” button on Admin → SEO to rebuild immediately."
+msgstr "Durée pendant laquelle un plan du site généré est conservé en cache avant d’être reconstruit à la requête suivante. Si le champ est vide, la valeur par défaut s’applique : 86400 (24 h). 0 désactive le cache : le plan est alors construit à chaque requête. Utilisez le bouton « Régénérer » dans Admin → SEO pour le reconstruire immédiatement."
+
+msgid "Include this site"
+msgstr "Inclure ce site"
+
+msgid "Index, follow"
+msgstr "Index, follow"
+
+msgid "IndexNow key"
+msgstr "Clé IndexNow"
+
+msgid "IndexNow ping"
+msgstr "Notification IndexNow"
+
+msgid "IndexNow queue: %1$s pending; %2$s failed (refused, or out of retries)."
+msgstr "File d’attente IndexNow : %1$s en attente ; %2$s en échec (refusées, ou tentatives épuisées)."
+
+msgid "Indexable"
+msgstr "Indexable"
+
+msgid "Indexing"
+msgstr "Indexation"
+
+msgid "Invalid form submission."
+msgstr "Le formulaire envoyé n’est pas valide."
+
+msgid "JSON-LD"
+msgstr "JSON-LD"
+
+msgid "Journal record"
+msgstr "Notice de revue"
+
+msgid "Keeps faceted and paginated browse URLs, search results pages (Omeka’s site search and DRE Search) and any other URL with a query string out of the index — they add little and dilute crawl budget — while crawlers still follow their links to the resource pages. A record paging through its connection lists stays indexable. Recommended."
+msgstr "Exclut de l’index les listes filtrées et paginées, les pages de résultats de recherche (la recherche du site d’Omeka et DRE Search) et toute autre URL avec une chaîne de requête : elles apportent peu et consomment le budget d’exploration. Les robots continuent de suivre leurs liens vers les pages des ressources. Une notice dont on parcourt les listes de ressources liées reste indexable. Recommandé."
+
+msgid "Marks every page of this site noindex, nofollow and leaves it out of sitemaps, robots.txt and IndexNow without affecting other sites on the installation."
+msgstr "Marque chaque page de ce site noindex, nofollow et l’exclut des plans du site, de robots.txt et d’IndexNow, sans effet sur les autres sites de l’installation."
+
+msgid "Meta description"
+msgstr "Méta-description"
+
+msgid "Meta title"
+msgstr "Méta-titre"
+
+msgid "No site found."
+msgstr "Aucun site trouvé."
+
+msgid "Noindex"
+msgstr "Noindex"
+
+msgid "Noindex filtered / paginated browse pages"
+msgstr "Exclure de l’index les listes filtrées ou paginées"
+
+msgid "Notifies Bing/Yandex (and other IndexNow engines) when a public item, item set or page is added, edited, made private or deleted, so the change is crawled sooner. Changed URLs wait in a queue that the server’s five-minute cron (scripts/drain-indexnow.php) sends in batches of 200; a save also starts a batch at most every 15 minutes. Google is not pinged (its ping endpoint was retired — Google uses robots.txt + Search Console instead)."
+msgstr "Avertit Bing et Yandex (et les autres moteurs IndexNow) lorsqu’un contenu, une collection ou une page publique est ajouté, modifié, rendu privé ou supprimé, afin que le changement soit exploré plus tôt. Les URL modifiées attendent dans une file que la tâche cron du serveur, exécutée toutes les cinq minutes (scripts/drain-indexnow.php), envoie par lots de 200 ; un enregistrement déclenche aussi un envoi, au plus toutes les 15 minutes. Google n’est pas averti (son service de notification a été supprimé : il s’appuie sur robots.txt et Search Console)."
+
+msgid "Off"
+msgstr "Désactivé"
+
+msgid "Omeka JSON-LD"
+msgstr "JSON-LD d’Omeka"
+
+msgid "Omeka still embeds its own JSON-LD in every record page of “%s”. It describes the record under a different identity (the API URL), includes every value (a thesis’s full text too), and contradicts the schema.org block this module emits. Turn it off under Sites → %s → Settings → “Disable JSON-LD embed”."
+msgstr "Omeka intègre encore son propre JSON-LD dans chaque page de notice de « %s ». Il décrit la notice sous une autre identité (l’URL de l’API), contient toutes les valeurs (y compris le texte intégral d’une thèse) et contredit le bloc schema.org publié par ce module. Désactivez-le dans Sites → %s → Paramètres → « Désactiver la diffusion intégrée des ressources en JSON-LD »."
+
+msgid "On"
+msgstr "Activé"
+
+msgid "Open Graph and social-card fallback image for pages of this site without a media image. Blank: falls back to the global share image."
+msgstr "Image de remplacement pour Open Graph et les cartes des réseaux sociaux, sur les pages de ce site sans image de média. Si le champ est vide, l’image de partage générale s’applique."
+
+msgid "Optional. Paste the <meta name=\"msvalidate.01\" …> tag or its token from Bing Webmaster Tools."
+msgstr "Facultatif. Collez la balise <meta name=\"msvalidate.01\" …> fournie par Bing Webmaster Tools, ou son jeton."
+
+msgid "Optional. The site account, e.g. @AfricaMultiple — emitted as twitter:site."
+msgstr "Facultatif. Le compte du site, p. ex. @AfricaMultiple, publié dans twitter:site."
+
+msgid "Organisation named as the publisher in this site’s WebSite JSON-LD and entry citations. Blank falls back to the module default."
+msgstr "Organisation désignée comme éditeur dans le JSON-LD WebSite et les citations de notices de ce site. Si le champ est vide, la valeur par défaut du module s’applique."
+
+msgid "Organisation record"
+msgstr "Notice d’organisation"
+
+msgid "Override the title, description, share image, indexing and JSON-LD for individual static pages. Leave a field blank to fall back to the page’s own content and the site-wide defaults set in Configure. Resource (item) pages derive their SEO automatically and are not listed here."
+msgstr "Remplacez le titre, la description, l’image de partage, l’indexation et le JSON-LD de chaque page statique. Laissez un champ vide pour reprendre le contenu de la page et les valeurs par défaut du site, définies dans la configuration. Le SEO des pages des ressources (contenus) est établi automatiquement ; elles ne figurent pas ici."
+
+msgid "Page"
+msgstr "Page"
+
+msgid "Paste the HTML-tag snippet Google gives you (the whole <meta name=\"google-site-verification\" …> tag) or just the token. It is injected into the <head> of every public page so Google can verify ownership. Then add the site at search.google.com/search-console and submit /sitemap.xml."
+msgstr "Collez l’extrait de balise HTML fourni par Google (la balise <meta name=\"google-site-verification\" …> entière) ou seulement le jeton. Il est inséré dans le <head> de chaque page publique pour que Google puisse vérifier que le site vous appartient. Ajoutez ensuite le site sur search.google.com/search-console et envoyez /sitemap.xml."
+
+msgid "Person record"
+msgstr "Notice de personne"
+
+msgid "Ping IndexNow when content changes"
+msgstr "Avertir IndexNow lorsque le contenu change"
+
+msgid "Place record"
+msgstr "Notice de lieu"
+
+msgid "Plain text"
+msgstr "Texte brut"
+
+msgid "Private"
+msgstr "Privé"
+
+msgid "Project record"
+msgstr "Notice de projet"
+
+msgid "Publisher URL"
+msgstr "URL de l’éditeur"
+
+msgid "Publisher name"
+msgstr "Nom de l’éditeur"
+
+msgid "Record"
+msgstr "Notice"
+
+msgid "Redirect a project’s item set page to the project"
+msgstr "Rediriger la page de collection d’un projet vers le projet"
+
+msgid "Regenerate"
+msgstr "Régénérer"
+
+msgid "Research section record"
+msgstr "Notice de section de recherche"
+
+msgid "Research-item access statement"
+msgstr "Mention d’accès des documents de recherche"
+
+msgid "Resource templates"
+msgstr "Modèles de ressource"
+
+msgid "SEO"
+msgstr "SEO"
+
+msgid "SEO pages"
+msgstr "SEO des pages"
+
+msgid "Save"
+msgstr "Enregistrer"
+
+msgid "Series record"
+msgstr "Notice de collection"
+
+msgid "Serve /sitemap.xml and /robots.txt"
+msgstr "Servir /sitemap.xml et /robots.txt"
+
+msgid "Share image"
+msgstr "Image de partage"
+
+msgid "Site"
+msgstr "Site"
+
+msgid "Site settings"
+msgstr "Paramètres du site"
+
+msgid "Site-wide “discourage indexing” is ON — every page is marked noindex and robots.txt disallows everything. Turn it off in Configure for production."
+msgstr "L’option « dissuader l’indexation » est ACTIVÉE pour l’ensemble du site : chaque page est marquée noindex et robots.txt interdit tout. Désactivez-la dans la configuration pour la mise en production."
+
+msgid "Sitemap"
+msgstr "Plan du site"
+
+msgid "Sitemap and IndexNow"
+msgstr "Plan du site et IndexNow"
+
+msgid "Sitemap cache cleared — it will be rebuilt on the next request."
+msgstr "Le cache du plan du site est vidé ; le plan sera reconstruit à la prochaine requête."
+
+msgid "Sitemap cache lifetime (seconds)"
+msgstr "Durée du cache du plan du site (en secondes)"
+
+msgid "Sites"
+msgstr "Sites"
+
+msgid "Staging switch. When on, every page gets robots \"noindex, nofollow\" and robots.txt disallows everything. Turn OFF in production."
+msgstr "Option pour un site de test. Si elle est activée, chaque page reçoit la directive robots « noindex, nofollow » et robots.txt interdit tout. DÉSACTIVEZ-la en production."
+
+msgid "State"
+msgstr "État"
+
+msgid "Static pages"
+msgstr "Pages statiques"
+
+msgid "Static-page SEO"
+msgstr "SEO des pages statiques"
+
+msgid "Static-page SEO saved."
+msgstr "Le SEO des pages statiques est enregistré."
+
+msgid "Status"
+msgstr "Statut"
+
+msgid "Template %1$s (%2$s): %3$s items; no %4$s"
+msgstr "Modèle %1$s (%2$s) : %3$s contenus ; élément manquant : %4$s"
+
+msgid "The IndexNow key must be 8–128 hexadecimal characters (0-9, a-f). Generate one with: openssl rand -hex 16."
+msgstr "La clé IndexNow doit compter de 8 à 128 caractères hexadécimaux (0-9, a-f). Pour en générer une : openssl rand -hex 16."
+
+msgid "The og:image / Twitter card image used when a page (or an item with no media) is shared. A landscape image around 1200×630 works best."
+msgstr "Image og:image / Twitter utilisée lorsqu’une page (ou un contenu sans média) est partagée. Une image en format paysage d’environ 1200×630 convient le mieux."
+
+msgid "The page that presents each item set’s records, named in the breadcrumb between the home page and the record: one “item set id = page slug” per line. A line replaces the module’s default for that item set, and “id =” with no slug removes it. A page that does not exist or is private is skipped. Blank: the defaults shown."
+msgstr "La page qui présente les notices de chaque collection, citée dans le fil d’Ariane entre la page d’accueil et la notice : une ligne « identifiant de collection = identifiant de page (slug) » par collection. Une ligne remplace la valeur par défaut du module pour cette collection, et « identifiant = » sans page la supprime. Une page inexistante ou privée est ignorée. Si le champ est vide : les valeurs par défaut affichées."
+
+msgid "The sitemap is cached. After a record, page, media or site is saved or deleted, it is rebuilt once five minutes pass without another change. Clear the cache by hand to rebuild it now, after a change that bypasses Omeka (a database import, say), or after editing config/local.config.php."
+msgstr "Le plan du site est mis en cache. Après l’enregistrement ou la suppression d’une notice, d’une page, d’un média ou d’un site, il est reconstruit dès que cinq minutes s’écoulent sans autre changement. Videz le cache à la main pour le reconstruire tout de suite, après un changement qui ne passe pas par Omeka (un import dans la base de données, par exemple) ou après une modification de config/local.config.php."
+
+msgid "These resource classes are in use on class-dispatched templates but missing from class_dispatch in config/instance.config.php."
+msgstr "Ces classes de ressource sont utilisées avec des modèles répartis par classe, mais manquent dans class_dispatch, dans config/instance.config.php."
+
+msgid "These resource templates are in use but missing from the template maps in config/instance.config.php, so their items are described as a generic CreativeWork or cited as a generic document. Add them to structured_data.template_types and citation.template_kinds."
+msgstr "Ces modèles de ressource sont utilisés, mais manquent dans les tables de modèles de config/instance.config.php : leurs contenus sont donc décrits comme un CreativeWork générique ou cités comme un document générique. Ajoutez-les à structured_data.template_types et à citation.template_kinds."
+
+msgid "This site has no pages yet."
+msgstr "Ce site n’a pas encore de page."
+
+msgid "Twitter / X @handle"
+msgstr "Compte Twitter / X (@nom)"
+
+msgid "Twitter / X handle"
+msgstr "Compte Twitter / X"
+
+msgid "Untitled"
+msgstr "Sans titre"
+
+msgid "Used on pages that have no description of their own (the home page, browse and search pages). Resource pages derive their own description from the item metadata. Aim for 150–160 characters."
+msgstr "Utilisée sur les pages qui n’ont pas de description propre (la page d’accueil, les listes et les pages de recherche). Les pages des ressources tirent la leur des métadonnées du contenu. Visez 150 à 160 caractères."
+
+msgid "Whether this site has its own sitemap, a Sitemap line in robots.txt and IndexNow pings when public and not noindex. Default follows the module configuration (the default site only unless dre_seo.sitemap.sites lists others)."
+msgstr "Indique si ce site a son propre plan du site, une ligne Sitemap dans robots.txt et des notifications IndexNow lorsqu’il est public et indexable. La valeur par défaut suit la configuration du module (le site par défaut uniquement, sauf si dre_seo.sitemap.sites en cite d’autres)."
+
+msgid "Write one “item set id = page slug” per line, for example “29918 = publications”."
+msgstr "Écrivez une ligne « identifiant de collection = identifiant de page (slug) » par collection, par exemple « 29918 = publications »."
+
+msgid "XML sitemap & robots.txt"
+msgstr "Plan du site XML et robots.txt"
+
+msgid "You may not change this site’s settings."
+msgstr "Vous n’êtes pas autorisé à modifier les paramètres de ce site."
+
+msgid "citation kind"
+msgstr "type de citation"
+
+msgid "default"
+msgstr "défaut"
+
+msgid "no key set"
+msgstr "aucune clé définie"
+
+msgid "no label"
+msgstr "sans libellé"
+
+msgid "no sitemap is served while indexing is discouraged"
+msgstr "aucun plan du site n’est servi tant que l’indexation est déconseillée"
+
+msgid "paste your snippet in Configure"
+msgstr "collez votre extrait dans la configuration"
+
+msgid "schema.org JSON-LD"
+msgstr "JSON-LD schema.org"
+
+msgid "schema.org type"
+msgstr "type schema.org"
+
+msgid "the key is not 8–128 hexadecimal characters, so /{key}.txt cannot be served and nothing is sent"
+msgstr "la clé ne compte pas de 8 à 128 caractères hexadécimaux : /{key}.txt ne peut pas être servi et rien n’est envoyé"
+
+msgid "turn it off: this module’s replaces it"
+msgstr "désactivez-le : celui de ce module le remplace"

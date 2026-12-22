@@ -13,8 +13,28 @@ msgstr ""
 "Language: \n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+#: src/Service/ResourceSummary.php
+msgid "%1$s and %2$s"
+msgstr ""
+
+#: src/Service/ResourceSummary.php
+msgid "%1$s by %2$s"
+msgstr ""
+
 #: view/dre-seo/admin/seo/dashboard.phtml
 msgid "%1$s items, %2$s sets, %3$s pages"
+msgstr ""
+
+#: src/Service/ResourceSummary.php
+msgid "%1$s — %2$s in %3$s."
+msgstr ""
+
+#: src/Service/ResourceSummary.php
+msgid "%1$s, %2$s et al."
+msgstr ""
+
+#: src/Service/ResourceSummary.php
+msgid "%1$s, in %2$s"
 msgstr ""
 
 #: view/dre-seo/admin/seo/pages.phtml
@@ -51,6 +71,14 @@ msgstr ""
 
 #: src/Form/SiteSettingsElements.php
 msgid "Appended to conditionsOfAccess in research-item JSON-LD on this site. Blank inherits the global access statement."
+msgstr ""
+
+#: config/instance.config.php
+msgid "As catalogued"
+msgstr ""
+
+#: src/Service/CitationKind.php
+msgid "Authority record"
 msgstr ""
 
 #: src/Form/ConfigForm.php
@@ -212,6 +240,10 @@ msgstr ""
 msgid "JSON-LD"
 msgstr ""
 
+#: src/Service/CitationKind.php
+msgid "Journal record"
+msgstr ""
+
 #: src/Form/ConfigForm.php
 msgid "Keeps faceted and paginated browse URLs, search results pages (Omeka’s site search and DRE Search) and any other URL with a query string out of the index — they add little and dilute crawl budget — while crawlers still follow their links to the resource pages. A record paging through its connection lists stays indexable. Recommended."
 msgstr ""
@@ -279,6 +311,10 @@ msgstr ""
 msgid "Organisation named as the publisher in this site’s WebSite JSON-LD and entry citations. Blank falls back to the module default."
 msgstr ""
 
+#: src/Service/CitationKind.php
+msgid "Organisation record"
+msgstr ""
+
 #: view/dre-seo/admin/seo/pages.phtml
 msgid "Override the title, description, share image, indexing and JSON-LD for individual static pages. Leave a field blank to fall back to the page’s own content and the site-wide defaults set in Configure. Resource (item) pages derive their SEO automatically and are not listed here."
 msgstr ""
@@ -291,12 +327,28 @@ msgstr ""
 msgid "Paste the HTML-tag snippet Google gives you (the whole <meta name=\"google-site-verification\" …> tag) or just the token. It is injected into the <head> of every public page so Google can verify ownership. Then add the site at search.google.com/search-console and submit /sitemap.xml."
 msgstr ""
 
+#: src/Service/CitationKind.php
+msgid "Person record"
+msgstr ""
+
 #: src/Form/ConfigForm.php
 msgid "Ping IndexNow when content changes"
 msgstr ""
 
+#: src/Service/CitationKind.php
+msgid "Place record"
+msgstr ""
+
+#: src/View/Helper/Citation.php
+msgid "Plain text"
+msgstr ""
+
 #: view/dre-seo/admin/seo/dashboard.phtml
 msgid "Private"
+msgstr ""
+
+#: src/Service/CitationKind.php
+msgid "Project record"
 msgstr ""
 
 #: src/Form/SiteSettingsElements.php
@@ -307,12 +359,20 @@ msgstr ""
 msgid "Publisher name"
 msgstr ""
 
+#: src/Service/ResourceSummary.php
+msgid "Record"
+msgstr ""
+
 #: src/Form/SiteSettingsElements.php
 msgid "Redirect a project’s item set page to the project"
 msgstr ""
 
 #: src/Controller/Admin/SeoController.php
 msgid "Regenerate"
+msgstr ""
+
+#: src/Service/CitationKind.php
+msgid "Research section record"
 msgstr ""
 
 #: src/Form/SiteSettingsElements.php
@@ -335,6 +395,10 @@ msgstr ""
 
 #: view/dre-seo/admin/seo/pages.phtml
 msgid "Save"
+msgstr ""
+
+#: src/Service/CitationKind.php
+msgid "Series record"
 msgstr ""
 
 #: src/Form/ConfigForm.php
@@ -440,6 +504,10 @@ msgstr ""
 
 #: src/Form/SiteSettingsElements.php
 msgid "Twitter / X handle"
+msgstr ""
+
+#: src/Service/ResourceSummary.php
+msgid "Untitled"
 msgstr ""
 
 #: src/Form/ConfigForm.php

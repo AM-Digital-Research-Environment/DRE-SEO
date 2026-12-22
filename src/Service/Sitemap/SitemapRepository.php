@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace DRESeo\Service\Sitemap;
 
 use Doctrine\DBAL\Connection;
+use DRESeo\Service\PageTranslations;
 use Laminas\Log\LoggerInterface;
 
 /**
@@ -108,6 +109,24 @@ final class SitemapRepository implements SitemapRepositoryInterface
              WHERE site_id = :s AND is_public = 1 ORDER BY id',
             ['s' => $siteId]
         ));
+    }
+
+    public function itemIdsBetween(int $siteId, int $from, int $to): array
+    {
+        $rows = $this->query('fetch the items of a language version', $siteId, fn (): array => $this->connection->fetchAllAssociative(
+            'SELECT item_id FROM item_site WHERE site_id = :s AND item_id BETWEEN :from AND :to',
+            ['s' => $siteId, 'from' => $from, 'to' => $to]
+        ));
+        return array_values(array_map(static fn (array $row): int => (int) $row['item_id'], $rows));
+    }
+
+    public function pageCounterparts(int $siteId, array $otherSiteIds): array
+    {
+        return $this->query(
+            'pair the pages of the language versions',
+            $siteId,
+            fn (): array => (new PageTranslations($this->connection))->counterparts($siteId, $otherSiteIds)
+        );
     }
 
     public function latestItemChange(int $siteId, int $offset, int $limit): ?string

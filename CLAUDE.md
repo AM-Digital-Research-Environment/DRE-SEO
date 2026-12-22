@@ -39,7 +39,8 @@ identifier; the only ignores are Laminas' `__call()` dispatch (view helpers on P
 Run both before every commit that touches code, and say which ones you ran: CI covers the
 8.4 floor the local 8.5 cannot, and a tag is not retractable. `composer i18n` regenerates
 `language/template.pot` whenever a `// @translate` string is added, removed or moved to
-another file (its references name files, not lines); commit the result.
+another file (its references name files, not lines), and compiles `language/fr.po`, which must
+translate it; commit the result.
 `phpstan-baseline.neon` is a ledger of debt that predates analysis: delete entries as they
 are fixed, never regenerate it to silence a new error.
 
@@ -67,6 +68,13 @@ workflow checks the same three files with `--check`. CONTRIBUTING.md has the rel
   helpers directly, or the layout pass will write over you. DRE's own semantics differ
   from IWAC's in places (`max-image-preview:large` is a robots value any earlier directive
   keeps out; the first canonical stands): keep them.
+- **A language version is a member of the Internationalisation group**, asked of
+  `SiteLanguages` and nowhere else, never a slug such as `amira-fr`. The `hreflang` links have
+  to be in the head before `view.layout`, where that module adds its own unless it finds some;
+  a grouped page without a counterpart names itself alone for that reason.
+- **French shares its text domain with Omeka core.** A `Plural-Forms` rule that is not core's
+  (three forms) throws on every French page; `composer i18n:check` guards it, with
+  completeness, placeholders and typography.
 - **Read settings through `SettingsGate`**, the one definition of "on" ('1', 1 or true).
 - **`Module.php` is wiring.** What its listeners do lives in `src/Listener`, `src/Form` and
   the services; the listener method names in `attachListeners()` are asserted by tests, so

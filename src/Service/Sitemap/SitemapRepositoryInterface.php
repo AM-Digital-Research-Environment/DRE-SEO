@@ -30,6 +30,22 @@ interface SitemapRepositoryInterface
     /** @return array<array{id:int,slug:string,modified:?string}> public pages, home included */
     public function fetchPages(int $siteId): array;
 
+    /**
+     * The ids between $from and $to of the items on a site, public or not:
+     * for telling which items of another site's chunk it holds too.
+     *
+     * @return list<int>
+     */
+    public function itemIdsBetween(int $siteId, int $from, int $to): array;
+
+    /**
+     * For each public page of a site, its public counterpart in each of the others.
+     *
+     * @param list<int> $otherSiteIds
+     * @return array<int,array<int,array{id:int,slug:string}>> page id => site id => the page there
+     */
+    public function pageCounterparts(int $siteId, array $otherSiteIds): array;
+
     /** The latest modification among one chunk of fetchItems(), or null. */
     public function latestItemChange(int $siteId, int $offset, int $limit): ?string;
 

@@ -7,6 +7,7 @@ use Doctrine\DBAL\Connection;
 use DOMDocument;
 use DOMXPath;
 use DRESeo\Service\PageSeoStore;
+use DRESeo\Service\Sitemap\LanguageVersion;
 use DRESeo\Service\Sitemap\SitemapRepository;
 use DRESeo\Service\Sitemap\UrlsetWriter;
 use DRESeo\Service\Sitemap\XmlCache;
@@ -406,5 +407,109 @@ final class SitemapGeneratorTest extends TestCase
         }
         // The dashboard still renders.
         $this->assertSame(['items' => 0, 'itemSets' => 0, 'pages' => 0], $generator->counts(1));
+    }
+
+    /** @return list<LanguageVersion> an English site 1 and its French version, site 2, on a host of its own */
+    private static function versions(): array
+    {
+        return [
+            new LanguageVersion(1, 'en', 'https://example.test/s/amira', true),
+            new LanguageVersion(2, 'fr', 'https://atlas.example.test', false, true, [21]),
+        ];
+    }
+
+    /** @return array<string,array<string,string>> loc => hreflang => href */
+    private static function alternates(string $xml): array
+    {
+        $document = new DOMDocument();
+        self::assertTrue($document->loadXML($xml));
+        $xpath = new DOMXPath($document);
+        $xpath->registerNamespace('s', 'http://www.sitemaps.org/schemas/sitemap/0.9');
+        $xpath->registerNamespace('x', 'http://www.w3.org/1999/xhtml');
+        $urls = $xpath->query('//s:url');
+        self::assertTrue($urls !== false);
+        $found = [];
+        foreach ($urls as $url) {
+            $links = [];
+            $nodes = $xpath->query('x:link[@rel="alternate"]', $url);
+            self::assertTrue($nodes !== false);
+            foreach ($nodes as $link) {
+                self::assertInstanceOf(\DOMElement::class, $link);
+                $links[$link->getAttribute('hreflang')] = $link->getAttribute('href');
+            }
+            $found[(string) $xpath->evaluate('string(s:loc)', $url)] = $links;
+        }
+        return $found;
+    }
+
+    public function testARecordNamesItsPageInEachVersionThatHoldsIt(): void
+    {
+        $repository = new InMemorySitemapRepository();
+        $repository->items = [['id' => 5, 'modified' => null], ['id' => 6, 'modified' => null]];
+        $repository->itemIdsOfSite = [2 => [4, 6]];
+        $repository->itemSets = [['id' => 7, 'modified' => null], ['id' => 8, 'modified' => null]];
+        $repository->itemSetsOfSite = [2 => [['id' => 7, 'modified' => null], ['id' => 8, 'modified' => null]]];
+        $repository->projectSetIds = [8];
+        $generator = self::policy($repository);
+        $links = static fn (string $path): array => [
+            'en' => 'https://example.test/s/amira' . $path,
+            'fr' => 'https://atlas.example.test' . $path,
+            'x-default' => 'https://example.test/s/amira' . $path,
+        ];
+
+        $this->assertSame([
+            'https://example.test/s/amira/item/5' => [],
+            'https://example.test/s/amira/item/6' => $links('/item/6'),
+        ], self::alternates($generator->buildItems('https://example.test/s/amira', 1, 1, 0, self::versions())->xml));
+        $this->assertSame([
+            'https://example.test/s/amira/item-set/7' => $links('/item-set/7'),
+            'https://example.test/s/amira/item-set/8' => [],
+        ], self::alternates($generator->buildItemSets('https://example.test/s/amira', 1, 0, false, self::versions())->xml), 'item set 8 redirects on the French site');
+    }
+
+    public function testAPageNamesItsCounterpartUnlessThatIsNoindex(): void
+    {
+        $repository = new InMemorySitemapRepository();
+        $repository->pages = [
+            ['id' => 10, 'slug' => 'about', 'modified' => null],
+            ['id' => 11, 'slug' => 'team', 'modified' => null],
+            ['id' => 12, 'slug' => 'news', 'modified' => null],
+        ];
+        $repository->counterparts = [
+            10 => [2 => ['id' => 20, 'slug' => 'a-propos']],
+            11 => [2 => ['id' => 21, 'slug' => 'equipe']],
+        ];
+
+        $xml = self::policy($repository)->buildPages('https://example.test/s/amira', 1, 0, [], null, [], self::versions())->xml;
+
+        $this->assertEquals([
+            'https://example.test/s/amira/page/about' => [
+                'en' => 'https://example.test/s/amira/page/about',
+                'fr' => 'https://atlas.example.test/page/a-propos',
+                'x-default' => 'https://example.test/s/amira/page/about',
+            ],
+            'https://example.test/s/amira/page/team' => [],
+            'https://example.test/s/amira/page/news' => [],
+        ], self::alternates($xml));
+    }
+
+    /** A site made public, or closed, shows in the next sitemap, not when the cache runs out. */
+    public function testTheVersionsArePartOfTheCacheKey(): void
+    {
+        $cacheDir = sys_get_temp_dir() . '/dre-seo-test-' . bin2hex(random_bytes(6));
+        $repository = new InMemorySitemapRepository();
+        $repository->items = [['id' => 6, 'modified' => null]];
+        $repository->itemIdsOfSite = [2 => [6]];
+        $generator = new SitemapGenerator($repository, new UrlsetWriter(), new XmlCache($cacheDir, new MemoryLogger()), self::sitemapConfig());
+
+        try {
+            $alone = $generator->buildItems('https://example.test/s/amira', 1, 1, 3600)->xml;
+            $grouped = $generator->buildItems('https://example.test/s/amira', 1, 1, 3600, self::versions())->xml;
+        } finally {
+            $generator->destroyCache();
+        }
+
+        $this->assertStringNotContainsString('xhtml', $alone, 'a site in one language keeps the document it had');
+        $this->assertStringContainsString('hreflang="fr"', $grouped);
     }
 }

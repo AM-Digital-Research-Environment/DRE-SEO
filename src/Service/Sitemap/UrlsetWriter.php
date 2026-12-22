@@ -6,7 +6,7 @@ namespace DRESeo\Service\Sitemap;
 /**
  * Renders the sitemaps.org XML: a `<sitemapindex>` of child documents, each
  * with its own optional lastmod, or a `<urlset>` of URLs with optional
- * lastmod, changefreq and priority.
+ * lastmod, changefreq, priority and language versions.
  *
  * Deliberately string-built rather than DOM/XMLWriter — the output is a fixed,
  * shallow shape and the module carries no bundled vendor/ — but every value
@@ -21,6 +21,9 @@ namespace DRESeo\Service\Sitemap;
 final class UrlsetWriter
 {
     private const XMLNS = 'http://www.sitemaps.org/schemas/sitemap/0.9';
+
+    /** The namespace of `<xhtml:link>`, which names a URL's language versions. */
+    private const XMLNS_XHTML = 'http://www.w3.org/1999/xhtml';
 
     /** The protocol's limits for one document. */
     private const MAX_URLS = 50000;
@@ -44,19 +47,26 @@ final class UrlsetWriter
     }
 
     /**
-     * @param array<array{loc:string,lastmod?:?string,changefreq?:?string,priority?:?string}> $urls
+     * @param array<array{loc:string,lastmod?:?string,changefreq?:?string,priority?:?string,alternates?:list<array{hreflang:string,href:string}>}> $urls
      * @throws \LengthException past 50,000 URLs or 50 MB, which no crawler reads
      */
     public function renderUrlset(array $urls): string
     {
+        // Declared only where it is used: a site in one language keeps the
+        // document it had.
+        $xhtml = array_filter(array_column($urls, 'alternates')) !== [] ? ' xmlns:xhtml="' . self::XMLNS_XHTML . '"' : '';
         $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
-            . '<urlset xmlns="' . self::XMLNS . '">' . "\n";
+            . '<urlset xmlns="' . self::XMLNS . '"' . $xhtml . '>' . "\n";
         foreach ($urls as $url) {
             $xml .= '  <url><loc>' . $this->esc($url['loc']) . '</loc>';
             foreach (['lastmod', 'changefreq', 'priority'] as $tag) {
                 if (!empty($url[$tag])) {
                     $xml .= '<' . $tag . '>' . $this->esc((string) $url[$tag]) . '</' . $tag . '>';
                 }
+            }
+            foreach ($url['alternates'] ?? [] as $link) {
+                $xml .= '<xhtml:link rel="alternate" hreflang="' . $this->esc($link['hreflang'])
+                    . '" href="' . $this->esc($link['href']) . '"/>';
             }
             $xml .= '</url>' . "\n";
         }

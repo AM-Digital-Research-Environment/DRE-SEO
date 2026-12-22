@@ -36,6 +36,8 @@ return $instance + [
             Service\PingQueue::class        => Service\PingQueueFactory::class,
             Service\DefaultSite::class      => Service\DefaultSiteFactory::class,
             Service\SiteScope::class        => Service\SiteScopeFactory::class,
+            // A site's language versions, when Internationalisation groups it.
+            Service\SiteLanguages::class    => Service\SiteLanguagesFactory::class,
             // A site's absolute base URL: its own host, Omeka's Server URL, the request's.
             Service\SiteAddress::class      => Service\SiteAddressFactory::class,
             Service\ResourceSummary::class  => Service\ResourceSummaryFactory::class,

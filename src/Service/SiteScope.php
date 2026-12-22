@@ -67,6 +67,12 @@ final class SiteScope
         return $this->globalSettings->isOn('dre_seo_noindex_site') || $this->isNoindex($siteId);
     }
 
+    /** Whether search engines may index `$site`: it is public, and not closed to them. */
+    public function isIndexable(SiteRepresentation $site): bool
+    {
+        return $this->isSitePublic($site) && !$this->isSiteClosed((int) $site->id());
+    }
+
     /** Whether `$site` is Omeka's default site (served at host-root `/sitemap.xml`). */
     public function isDefaultSite(SiteRepresentation $site): bool
     {
@@ -86,7 +92,7 @@ final class SiteScope
      */
     public function sitemapIncluded(SiteRepresentation $site): bool
     {
-        if (!$this->isSitePublic($site) || $this->isSiteClosed((int) $site->id())) {
+        if (!$this->isIndexable($site)) {
             return false;
         }
         $explicit = $this->siteSetting((int) $site->id(), self::SETTING_SITEMAP_INCLUDE);

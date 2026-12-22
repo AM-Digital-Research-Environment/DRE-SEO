@@ -12,12 +12,13 @@ use PHPUnit\Framework\TestCase;
 /** The meta description written for a record that has none of its own. */
 final class ResourceSummaryTest extends TestCase
 {
-    private static function resourceSummary(): ResourceSummary
+    /** @param (\Closure(string):string)|null $translate */
+    private static function resourceSummary(?\Closure $translate = null): ResourceSummary
     {
         $config = require __DIR__ . '/../../config/module.config.php';
         $citation = $config['dre_seo']['citation'];
 
-        return new ResourceSummary(new CitationKindMap($citation['template_kinds'], $citation['default_kind']));
+        return new ResourceSummary(new CitationKindMap($citation['template_kinds'], $citation['default_kind']), $translate);
     }
 
     public function testARecordWithADescriptionIsDescribedByIt(): void
@@ -65,5 +66,27 @@ final class ResourceSummaryTest extends TestCase
         $person = new ItemRepresentation('Aas, Norbert', 4, 'Person');
 
         $this->assertSame('Aas, Norbert — person record in AMIRA.', self::resourceSummary()->describe($person, 'AMIRA'));
+    }
+
+    /** The sentence is in the page's language; what the record says stays as recorded. */
+    public function testTheGeneratedSentenceIsTranslatedTheRecordsValuesAreNot(): void
+    {
+        $french = \DRESeo\Scripts\catalogue((string) file_get_contents(dirname(__DIR__, 2) . '/language/fr.po'), 'fr');
+        $summary = self::resourceSummary(static fn (string $text): string => $french[$text] ?? $text);
+        $author = static fn (string $name, int $id): ValueRepresentation => new ValueRepresentation('', new ItemRepresentation($name, 4, idValue: $id));
+
+        $this->assertSame(
+            'Aas, Norbert — notice de personne dans AMIRA.',
+            $summary->describe(new ItemRepresentation('Aas, Norbert', 4, 'Person'), 'AMIRA')
+        );
+        $this->assertSame('Sans titre — notice de personne.', $summary->describe(new ItemRepresentation('', 4, 'Person'), ''));
+        $this->assertSame(
+            'Book chapter par Ute Fendler et Marie-Anne Kohl (2024), dans Of Worlds.',
+            $summary->describe(new ItemRepresentation('Introduction', 14, 'book chapter', [
+                'bibo:authorList' => [$author('Fendler, Ute', 101), $author('Kohl, Marie-Anne', 102)],
+                'dcterms:date' => [new ValueRepresentation('2024')],
+                'dcterms:isPartOf' => [new ValueRepresentation('Of Worlds')],
+            ]), 'AMIRA')
+        );
     }
 }

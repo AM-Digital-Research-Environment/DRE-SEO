@@ -8,7 +8,7 @@ use Omeka\Api\Representation\ItemRepresentation;
 /**
  * An item with a title and nothing else: a real representation class, no
  * database. Public or private, it carries no template (so it cites as a
- * generic work), no values and no media.
+ * generic work), no media, and no values but those a test gives it.
  */
 final class FixedItem extends ItemRepresentation
 {
@@ -19,6 +19,8 @@ final class FixedItem extends ItemRepresentation
         private readonly ?\DateTime $modifiedAt = null,
         /** @var array<int,FixedSite> the sites that hold the item, by id */
         private readonly array $siteList = [],
+        /** @var array<string,list<\Omeka\Api\Representation\ValueRepresentation>> its values, by term */
+        private readonly array $valueList = [],
     ) {
     }
 
@@ -47,7 +49,8 @@ final class FixedItem extends ItemRepresentation
     /** @param array<string,mixed> $options */
     public function value(mixed $term, array $options = []): mixed
     {
-        return ($options['all'] ?? false) ? [] : null;
+        $values = $this->valueList[$term] ?? [];
+        return ($options['all'] ?? false) ? $values : ($values[0] ?? null);
     }
 
     public function resourceTemplate(): ?object
@@ -64,6 +67,11 @@ final class FixedItem extends ItemRepresentation
     public function media(): array
     {
         return [];
+    }
+
+    public function primaryMedia(): ?object
+    {
+        return null;
     }
 
     public function modified(): ?\DateTime

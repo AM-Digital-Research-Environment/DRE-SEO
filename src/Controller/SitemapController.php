@@ -14,9 +14,12 @@ use DRESeo\Service\SettingsGate;
 use DRESeo\Service\SiteAddress;
 use DRESeo\Service\SiteHome;
 use DRESeo\Service\SiteHosts;
+use DRESeo\Service\SiteLanguages;
 use DRESeo\Service\SiteScope;
+use DRESeo\Service\Sitemap\LanguageVersion;
 use DRESeo\Service\Sitemap\SitemapDocument;
 use DRESeo\Service\SitemapGenerator;
+use DRESeo\Service\SiteVersion;
 use Laminas\Http\Response;
 use Laminas\Log\LoggerInterface;
 use Laminas\Mvc\Controller\AbstractActionController;
@@ -60,6 +63,7 @@ class SitemapController extends AbstractActionController
         private readonly RobotsTxt $robots,
         private readonly SiteScope $siteScope,
         private readonly LlmsTxt $llms,
+        private readonly SiteLanguages $languages,
     ) {
     }
 
@@ -118,7 +122,8 @@ class SitemapController extends AbstractActionController
             $this->ttl(),
             $navTree,
             SiteHome::pageId($site),
-            $this->noindexPageIds($site)
+            $this->noindexPageIds($site),
+            $this->languageVersions($site)
         ));
     }
 
@@ -132,7 +137,8 @@ class SitemapController extends AbstractActionController
             $this->siteUrl($site),
             $site->id(),
             $this->ttl(),
-            $this->projectSetsRedirect($site)
+            $this->projectSetsRedirect($site),
+            $this->languageVersions($site)
         ));
     }
 
@@ -147,7 +153,13 @@ class SitemapController extends AbstractActionController
             return $this->respondWithStatus(404);
         }
         try {
-            return $this->xml($this->generator->buildItems($this->siteUrl($site), $site->id(), $chunk, $this->ttl()));
+            return $this->xml($this->generator->buildItems(
+                $this->siteUrl($site),
+                $site->id(),
+                $chunk,
+                $this->ttl(),
+                $this->languageVersions($site)
+            ));
         } catch (\OutOfRangeException $e) {
             // A chunk past the last one, found only when it is not cached.
             return $this->respondWithStatus(404);
@@ -296,15 +308,32 @@ class SitemapController extends AbstractActionController
     }
 
     /**
+     * The site in each of its languages, itself included; empty for a site in
+     * one language ({@see SiteLanguages::versions()}).
+     *
+     * @return list<LanguageVersion>
+     */
+    private function languageVersions(SiteRepresentation $site): array
+    {
+        return array_map(fn (SiteVersion $version): LanguageVersion => new LanguageVersion(
+            $version->siteId(),
+            $version->hreflang,
+            $this->siteUrl($version->site),
+            $version->isDefault,
+            $this->projectSetsRedirect($version->site),
+            $this->noindexPageIds($version->site),
+        ), $this->languages->versions($site));
+    }
+
+    /**
      * The pages an editor set to noindex (Admin → SEO → Static pages).
      *
-     * @return int[]
+     * @return list<int>
      */
     private function noindexPageIds(SiteRepresentation $site): array
     {
         try {
-            $this->pageSeoStore->setSite($site->id());
-            return $this->pageSeoStore->noindexPageIds();
+            return $this->pageSeoStore->noindexPageIds((int) $site->id());
         } catch (\Throwable $e) {
             return [];
         }

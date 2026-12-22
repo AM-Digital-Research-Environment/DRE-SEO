@@ -17,3 +17,5 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
 require_once __DIR__ . '/Shim/omeka.php';
+// The catalogue functions of .github/scripts, which no autoloader knows.
+require_once dirname(__DIR__) . '/.github/scripts/lib/po.php';
