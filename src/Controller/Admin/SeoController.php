@@ -34,10 +34,10 @@ class SeoController extends AbstractActionController
         private readonly SettingsGate $settings,
         private readonly DefaultSite $defaultSite,
         private readonly SiteAddress $address,
-        private readonly ?ProjectResolver $projects = null,
-        private readonly ?PingRepository $pingRepository = null,
-        private readonly ?TemplateCoverage $templates = null,
-        private readonly ?SiteScope $siteScope = null,
+        private readonly ProjectResolver $projects,
+        private readonly PingRepository $pingRepository,
+        private readonly TemplateCoverage $templates,
+        private readonly SiteScope $siteScope,
     ) {
     }
 
@@ -70,16 +70,16 @@ class SeoController extends AbstractActionController
             'indexNowKeyValid' => $indexNowKey === '' || IndexNowKey::isValid($indexNowKey),
             'queueCounts'    => $this->queueCounts(),
             // Null when there is nothing to check against or the query fails.
-            'unmappedTemplates' => $this->templates?->unmapped(),
-            'unmappedClasses'   => $this->templates?->unmappedClasses(),
+            'unmappedTemplates' => $this->templates->unmapped(),
+            'unmappedClasses'   => $this->templates->unmappedClasses(),
             // Where the default site's sitemap answers; it may have been left out of them.
-            'sitemapUrl'     => $site && $this->siteScope?->sitemapIncluded($site)
+            'sitemapUrl'     => $site && $this->siteScope->sitemapIncluded($site)
                 ? $this->siteScope->sitemapUrl($site, $hostUrl, $this->address->url($site))
                 : '',
             'robotsUrl'      => $hostUrl ? $hostUrl . '/robots.txt' : '',
             // The item sets the sitemap lists: less those redirecting to their project.
             'counts'         => $site
-                ? $this->generator->counts($site->id(), $this->projects?->redirectsEnabled((int) $site->id()) ?? false)
+                ? $this->generator->counts($site->id(), $this->projects->redirectsEnabled((int) $site->id()))
                 : ['items' => 0, 'itemSets' => 0, 'pages' => 0],
             'confirmForm'    => $confirmForm,
         ]);
@@ -104,7 +104,7 @@ class SeoController extends AbstractActionController
     public function pagesAction()
     {
         $slug = trim((string) $this->params()->fromQuery('site', ''));
-        $site = $slug !== '' ? $this->siteBySlug($slug) : $this->resolveSite();
+        $site = $slug !== '' ? $this->siteScope->siteBySlug($slug) : $this->resolveSite();
         if (!$site) {
             $this->messenger()->addError('No site found.'); // @translate
             return $this->redirect()->toRoute('admin/dre-seo');
@@ -117,7 +117,7 @@ class SeoController extends AbstractActionController
     public function sitePagesAction(): ViewModel|HttpResponse
     {
         $slug = trim((string) $this->params()->fromRoute('site-slug', ''));
-        $site = $slug !== '' ? $this->siteBySlug($slug) : null;
+        $site = $slug !== '' ? $this->siteScope->siteBySlug($slug) : null;
         if (!$site) {
             $this->messenger()->addError('No site found.'); // @translate
             return $this->redirect()->toRoute('admin/dre-seo');
@@ -185,19 +185,6 @@ class SeoController extends AbstractActionController
         return $this->defaultSite->get();
     }
 
-    private function siteBySlug(string $slug): ?SiteRepresentation
-    {
-        if ($this->siteScope !== null) {
-            return $this->siteScope->siteBySlug($slug);
-        }
-        try {
-            $site = $this->api->read('sites', ['slug' => $slug])->getContent();
-            return $site instanceof SiteRepresentation ? $site : null;
-        } catch (\Throwable $e) {
-            return null;
-        }
-    }
-
     /**
      * Per-site summary rows for the Admin → SEO dashboard.
      *
@@ -215,9 +202,6 @@ class SeoController extends AbstractActionController
      */
     private function siteRows(): array
     {
-        if ($this->siteScope === null) {
-            return [];
-        }
         $rows = [];
         foreach ($this->siteScope->allSites() as $site) {
             $siteUrl = $this->address->url($site);
@@ -234,7 +218,7 @@ class SeoController extends AbstractActionController
                 'omekaJsonLdEnabled' => $this->siteScope->hasOmekaJsonLdEnabled($site),
                 'counts'             => $this->generator->counts(
                     (int) $site->id(),
-                    $this->projects?->redirectsEnabled((int) $site->id()) ?? false
+                    $this->projects->redirectsEnabled((int) $site->id())
                 ),
             ];
         }
@@ -250,9 +234,6 @@ class SeoController extends AbstractActionController
      */
     private function queueCounts(): ?array
     {
-        if ($this->pingRepository === null) {
-            return null;
-        }
         try {
             return $this->pingRepository->counts();
         } catch (\Throwable $e) {

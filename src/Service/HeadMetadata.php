@@ -77,9 +77,9 @@ class HeadMetadata
         private readonly CitationKindMap $kinds,
         private readonly ResourceSummary $summary,
         private readonly Signposting $signposting,
-        private readonly ?LinkedDataIdentity $identity = null,
-        private readonly ?ImageDimensions $imageDimensions = null,
-        private readonly ?SiteScope $siteScope = null,
+        private readonly LinkedDataIdentity $identity,
+        private readonly ImageDimensions $imageDimensions,
+        private readonly SiteScope $siteScope,
     ) {
     }
 
@@ -96,7 +96,7 @@ class HeadMetadata
         // record under /s/amira/ when it belongs to multiple or private sites
         // and was not 301-redirected) must never advertise itself as canonical
         // or citable under this site.
-        if ($this->siteScope !== null && !$this->siteScope->isResourceInSite($resource, $site)) {
+        if (!$this->siteScope->isResourceInSite($resource, $site)) {
             $this->head->robots($view, 'noindex, follow', true);
             $this->head->mark('canonical');
             $this->head->mark('og:url');
@@ -156,7 +156,7 @@ class HeadMetadata
         // the page as a reference, and FAIR Signposting links that point
         // machines at the same record in citation and RDF formats.
         if ($this->citationsEnabled()) {
-            $this->citationMeta->apply($view, $resource, $canonical, $this->identity?->uri($resource) ?? $canonical);
+            $this->citationMeta->apply($view, $resource, $canonical, $this->identity->uri($resource) ?? $canonical);
         }
         if ($canonical !== null) {
             // A file's page points back at the record it belongs to.
@@ -268,7 +268,7 @@ class HeadMetadata
             // Linked Data describes it: on the dataset's landing page (the
             // page carrying the Linked open data block, DRE Linked Data
             // 0.3.1+), else on the home page.
-            $dataset = $this->identity?->dataset() ?? [];
+            $dataset = $this->identity->dataset();
             if ($dataset && $this->isDatasetPage($dataset, $canonical, $isHomepage, $site)) {
                 $node = $this->structuredData->dataset($view, $site, $dataset);
                 if ($node !== null) {
@@ -289,7 +289,7 @@ class HeadMetadata
     {
         $landing = is_string($dataset['landingPage'] ?? null) ? trim($dataset['landingPage']) : '';
         if ($landing === '') {
-            return $isHomepage && ($this->siteScope === null || $this->siteScope->isDefaultSite($site));
+            return $isHomepage && $this->siteScope->isDefaultSite($site);
         }
         $path = static fn (string $url): string => rtrim((string) parse_url($url, PHP_URL_PATH), '/');
         return $path($landing) !== '' && $path($landing) === $path($canonical);
@@ -305,7 +305,7 @@ class HeadMetadata
      */
     public function applyBrowse(PhpRenderer $view, SiteRepresentation $site, ?ItemSetRepresentation $itemSet = null): void
     {
-        if ($itemSet !== null && $this->siteScope !== null && !$this->siteScope->isResourceInSite($itemSet, $site)) {
+        if ($itemSet !== null && !$this->siteScope->isResourceInSite($itemSet, $site)) {
             $this->head->robots($view, 'noindex, follow', true);
             $this->head->mark('canonical');
             $this->head->mark('og:url');
@@ -375,7 +375,7 @@ class HeadMetadata
     {
         // Master noindex (staging) or per-site noindex overrides everything.
         $siteClosed = $this->settings->isOn('dre_seo_noindex_site')
-            || ($site !== null && $this->siteScope !== null && $this->siteScope->isNoindex((int) $site->id()));
+            || ($site !== null && $this->siteScope->isNoindex((int) $site->id()));
         if ($siteClosed) {
             $this->head->robots($view, 'noindex, nofollow', true);
         }
@@ -409,16 +409,14 @@ class HeadMetadata
             $this->head->property($view, 'og:locale', $this->ogLocale($view));
         }
         $this->head->appendName($view, 'twitter:card', 'summary_large_image');
-        $twitter = $this->siteScope !== null
-            ? $this->siteScope->twitterSite($site)
-            : $this->settings->text('dre_seo_twitter_site');
+        $twitter = $this->siteScope->twitterSite($site);
         if ($twitter !== '') {
             $this->head->appendName($view, 'twitter:site', $twitter);
         }
 
         // Gap-fills (only when phase 1 set nothing).
         if (!$this->head->has('description')) {
-            $default = ($site !== null && $this->siteScope !== null)
+            $default = $site !== null
                 ? $this->siteScope->defaultDescription($site)
                 : $this->settings->text('dre_seo_default_description');
             if ($default !== '') {
@@ -462,7 +460,7 @@ class HeadMetadata
      */
     public function setImage(PhpRenderer $view, string $url, ?string $alt = null): void
     {
-        $this->head->image($view, $url, $alt, $this->imageDimensions?->of($url));
+        $this->head->image($view, $url, $alt, $this->imageDimensions->of($url));
     }
 
     // ─── Helpers ────────────────────────────────────────────────────────────
@@ -625,8 +623,8 @@ class HeadMetadata
      */
     private function jsonLd(PhpRenderer $view, array $node, SiteRepresentation $site): void
     {
-        $hosts = $this->siteScope?->hosts();
-        if ($hosts !== null && $hosts->isActive()) {
+        $hosts = $this->siteScope->hosts();
+        if ($hosts->isActive()) {
             $requestOrigin = rtrim((string) $view->serverUrl(), '/') . '/';
             $slug = (string) $site->slug();
             array_walk_recursive($node, static function (mixed &$value) use ($requestOrigin, $hosts, $slug): void {
@@ -646,7 +644,7 @@ class HeadMetadata
      */
     private function onHomeHost(string $url, ?SiteRepresentation $site): string
     {
-        return $this->siteScope?->hosts()->onHomeHost($url, $site !== null ? (string) $site->slug() : null) ?? $url;
+        return $this->siteScope->hosts()->onHomeHost($url, $site !== null ? (string) $site->slug() : null);
     }
 
     private function resolveDefaultImage(PhpRenderer $view, ?SiteRepresentation $site = null): ?string
@@ -655,9 +653,7 @@ class HeadMetadata
         if (array_key_exists($siteKey, $this->defaultImageUrls)) {
             return $this->defaultImageUrls[$siteKey];
         }
-        $assetId = $this->siteScope !== null
-            ? $this->siteScope->defaultShareImageId($site)
-            : (int) $this->settings->raw('dre_seo_default_share_image');
+        $assetId = $this->siteScope->defaultShareImageId($site);
         $this->defaultImageUrls[$siteKey] = $assetId > 0 ? $this->assetUrl($view, $assetId) : null;
         return $this->defaultImageUrls[$siteKey];
     }

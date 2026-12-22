@@ -77,9 +77,9 @@ class Citation extends AbstractHelper
         private readonly array $styleLabels,
         private readonly array $enabledFormats,
         private readonly bool $enabled,
-        private readonly string $curatedLabel = 'As catalogued',
-        private readonly ?LinkedDataIdentity $identity = null,
-        private readonly ?SiteScope $siteScope = null,
+        private readonly string $curatedLabel,
+        private readonly LinkedDataIdentity $identity,
+        private readonly SiteScope $siteScope,
     ) {
     }
 
@@ -98,8 +98,8 @@ class Citation extends AbstractHelper
         $site = $this->currentSite($view);
         // The URL a citation carries is the record's persistent identifier —
         // its Linked Data URI — else its page.
-        $url = $this->identity?->uri($item) ?? $this->itemUrl($item, $site);
-        $record = $this->citationData->build($item, $url, $site?->title(), $this->siteScope?->publisherName($site));
+        $url = $this->identity->uri($item) ?? $this->itemUrl($item, $site);
+        $record = $this->citationData->build($item, $url, $site?->title(), $this->siteScope->publisherName($site));
 
         $locale = ViewLocale::forCitation($view);
 

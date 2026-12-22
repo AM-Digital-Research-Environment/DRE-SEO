@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace DRESeo\Listener;
 
-use DRESeo\Service\DefaultSite;
 use DRESeo\Service\PageSeoStore;
 use DRESeo\Service\PingQueue;
 use DRESeo\Service\ProjectResolver;
@@ -284,14 +283,13 @@ final class ContentChanges
         if (!method_exists($resource, 'siteUrl')) {
             return [];
         }
-        $sites = $this->targetSitemapSites();
+        $scope = $this->services->get(SiteScope::class);
+        $sites = $scope->sitemapSites();
         if ($sites === []) {
             return [];
         }
         $urls = [];
-        $hosts = $this->services->has(SiteScope::class)
-            ? $this->services->get(SiteScope::class)->hosts()
-            : SiteHosts::fromContainer($this->services);
+        $hosts = $scope->hosts();
         foreach ($sites as $site) {
             $url = $this->resourceUrlForSite($resource, $site);
             if ($url !== null) {
@@ -318,10 +316,7 @@ final class ContentChanges
                 if ($setIds !== null && !isset($setIds[(int) $resource->id()])) {
                     return null;
                 }
-                if (
-                    $this->services->has(ProjectResolver::class)
-                    && $this->services->get(ProjectResolver::class)->redirectTarget($resource, $site) !== null
-                ) {
+                if ($this->services->get(ProjectResolver::class)->redirectTarget($resource, $site) !== null) {
                     return null;
                 }
                 return $resource->siteUrl($site->slug(), true);
@@ -349,9 +344,6 @@ final class ContentChanges
                 return [(int) $resource->site()->id()];
             }
             if ($resource instanceof ItemSetRepresentation) {
-                if (!$this->services->has(SiteScope::class)) {
-                    return null;
-                }
                 $ids = [];
                 foreach ($this->services->get(SiteScope::class)->allSites() as $site) {
                     $setIds = SiteScope::siteItemSetIds($site);
@@ -380,19 +372,8 @@ final class ContentChanges
         return null;
     }
 
-    /** @return list<SiteRepresentation> */
-    private function targetSitemapSites(): array
-    {
-        if ($this->services->has(SiteScope::class)) {
-            return $this->services->get(SiteScope::class)->sitemapSites();
-        }
-        $default = $this->services->get(DefaultSite::class)->get();
-        return $default !== null ? [$default] : [];
-    }
-
     private function isNoindexPage(int $siteId, int $pageId): bool
     {
-        return $this->services->has(PageSeoStore::class)
-            && $this->services->get(PageSeoStore::class)->isNoindex($siteId, $pageId);
+        return $this->services->get(PageSeoStore::class)->isNoindex($siteId, $pageId);
     }
 }

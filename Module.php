@@ -18,8 +18,8 @@ declare(strict_types=1);
  *     BreadcrumbList state — and 301-redirects a research project's item-set
  *     page to the project item, the project's one public page.
  *
- * It owns a handful of `dre_seo_*` settings, three site settings
- * (dre_seo_pages, dre_seo_landing_pages, dre_seo_project_redirect), the
+ * It owns a handful of `dre_seo_*` settings and site settings (SETTINGS below
+ * and Form\SiteSettingsElements::SETTINGS list them all), the
  * IndexNow outbox table `dre_seo_ping` and the sitemap cache in
  * files/dre-seo-cache; install, upgrade and uninstall create, migrate and drop
  * those. No third-party Composer dependencies, so there is no bundled vendor/
@@ -35,7 +35,6 @@ declare(strict_types=1);
 
 namespace DRESeo;
 
-use DRESeo\Service\DefaultSite;
 use DRESeo\Service\HeadMetadata;
 use DRESeo\Service\PageSeoStore;
 use DRESeo\Service\LandingPages;
@@ -272,12 +271,11 @@ class Module extends AbstractModule
 
         // After core's route listeners (priority 1) have read the site, and
         // before dispatch: the theme never renders a page that redirects.
-        // Foreign-resource redirects run first (-110) so a resource requested
-        // under the wrong site goes straight to its sole public site before
-        // project item-set redirects (-100) inspect it.
+        // The higher priority runs first: the project item-set redirect, then
+        // the redirect of a resource its site does not hold.
         $events = $event->getApplication()->getEventManager();
-        $events->attach(MvcEvent::EVENT_ROUTE, [$this, 'redirectForeignResource'], -110);
         $events->attach(MvcEvent::EVENT_ROUTE, [$this, 'redirectProjectItemSet'], -100);
+        $events->attach(MvcEvent::EVENT_ROUTE, [$this, 'redirectForeignResource'], -110);
     }
 
     /**
@@ -637,21 +635,10 @@ class Module extends AbstractModule
         }
         $affected = [];
         try {
-            if ($services->has(SiteScope::class)) {
-                $scope = $services->get(SiteScope::class);
-                foreach ($scope->allSites() as $site) {
-                    if ($scope->hasOmekaJsonLdEnabled($site)) {
-                        $affected[] = $site;
-                    }
-                }
-            } else {
-                $site = $services->get(DefaultSite::class)->get();
-                if ($site !== null) {
-                    $siteSettings = $services->get('Omeka\Settings\Site');
-                    $siteSettings->setTargetId($site->id());
-                    if (!$siteSettings->get('disable_jsonld_embed')) {
-                        $affected[] = $site;
-                    }
+            $scope = $services->get(SiteScope::class);
+            foreach ($scope->allSites() as $site) {
+                if ($scope->hasOmekaJsonLdEnabled($site)) {
+                    $affected[] = $site;
                 }
             }
         } catch (\Throwable $e) {

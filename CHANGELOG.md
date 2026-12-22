@@ -44,6 +44,10 @@ GitHub release and shipped no installable asset.
 
 - The share image of a static page is chosen from Omeka's assets, with a
   preview, instead of typed as an asset ID. Stored overrides are unchanged.
+- The controllers, the head metadata, the citation helper and the save
+  listeners require the module's own services, which Omeka always gives them.
+  The paths they took without one ran only in tests, which now take the real
+  ones.
 - CI analyses the module and runs the integration suite against Omeka S 4.3.0,
   which production runs, as well as 4.2.1, the declared floor. Until now only
   4.2.1 was tested. The wiring test builds every service the module registers,
@@ -91,7 +95,7 @@ GitHub release and shipped no installable asset.
   - **Per-site identity & indexing controls:** Sites → *{site}* → Settings → SEO now provides per-site `dre_seo_noindex`, `dre_seo_sitemap_include`, `dre_seo_default_description` (falling back to the Omeka site summary before the global default), `dre_seo_default_share_image`, `dre_seo_twitter_site` (supporting `none`/`-` to suppress an inherited global handle), `dre_seo_publisher_name` / `dre_seo_publisher_url` (used in `WebSite.publisher` JSON-LD and authority entry citations), and `dre_seo_access_statement`.
   - **Per-site Static-page SEO admin screen:** every site now has its own **Sites → *{site}* → Static pages SEO** route (`admin/site/slug/dre-seo-pages`) as well as `?site=<slug>` support on `admin/dre-seo/pages`, clearing only that site's sitemap cache on save.
   - **Sites overview on Admin → SEO:** the dashboard now lists every site with its visibility, indexing state, sitemap URL and counts, Omeka core JSON-LD embed status, and direct links to its Static pages SEO and Site settings.
-  - **Foreign-resource 301 redirect (`ForeignResourceRedirect`):** requesting a resource under a site that does not hold it permanently redirects to the sole public site that holds it (priority `-110` on `EVENT_ROUTE`, before project item-set redirects).
+  - **Foreign-resource 301 redirect (`ForeignResourceRedirect`):** requesting a resource under a site that does not hold it permanently redirects to the sole public site that holds it (priority `-110` on `EVENT_ROUTE`, after the project item-set redirect).
   - **Class-dispatch coverage check (`TemplateCoverage::unmappedClasses()`):** Admin → SEO now also flags resource classes in use on class-dispatched templates (such as template 35) that are missing from `class_dispatch.types` or `class_dispatch.kinds`.
   - **`CitationKind::Webpage`:** `bibo:Webpage` now maps to a dedicated `webpage` citation kind (CSL `webpage`, BibTeX `@online`, RIS `ELEC`, Zotero `webpage`) instead of `post`.
 

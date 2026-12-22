@@ -51,8 +51,8 @@ class CitationController extends AbstractActionController
         private readonly SettingsGate $settings,
         private readonly DefaultSite $defaultSite,
         private readonly AuthenticationService $authentication,
-        private readonly ?LinkedDataIdentity $identity = null,
-        private readonly ?SiteScope $siteScope = null,
+        private readonly LinkedDataIdentity $identity,
+        private readonly SiteScope $siteScope,
     ) {
     }
 
@@ -79,9 +79,9 @@ class CitationController extends AbstractActionController
         }
         $record = $this->citationData->build(
             $item,
-            $this->identity?->uri($item) ?? $this->itemUrl($item, $site),
+            $this->identity->uri($item) ?? $this->itemUrl($item, $site),
             $site?->title(),
-            $this->siteScope?->publisherName($site)
+            $this->siteScope->publisherName($site)
         );
         $body = $this->citationExport->serialize($record, $format);
         if ($body === null) {

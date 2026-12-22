@@ -42,8 +42,8 @@ final class SiteScope
     public function __construct(
         private readonly SettingsGate $globalSettings,
         private readonly DefaultSite $defaultSite,
-        private readonly ?SiteSettings $siteSettings = null,
-        private readonly ?ApiManager $api = null,
+        private readonly SiteSettings $siteSettings,
+        private readonly ApiManager $api,
         private readonly array $configuredSitemapSites = [],
         private readonly SiteHosts $hosts = new SiteHosts(),
     ) {
@@ -108,10 +108,6 @@ final class SiteScope
     {
         if ($this->sitesCache !== null) {
             return $this->sitesCache;
-        }
-        if ($this->api === null) {
-            $default = $this->defaultSite->get();
-            return $this->sitesCache = $default !== null ? [$default] : [];
         }
         try {
             $raw = $this->api->search('sites')->getContent();
@@ -287,9 +283,6 @@ final class SiteScope
      */
     public function hasOmekaJsonLdEnabled(SiteRepresentation $site): bool
     {
-        if ($this->siteSettings === null) {
-            return false;
-        }
         return !(bool) $this->siteSetting((int) $site->id(), 'disable_jsonld_embed');
     }
 
@@ -417,7 +410,7 @@ final class SiteScope
 
     private function siteSetting(int $siteId, string $key): mixed
     {
-        if ($this->siteSettings === null || $siteId <= 0) {
+        if ($siteId <= 0) {
             return null;
         }
         try {

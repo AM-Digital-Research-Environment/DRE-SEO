@@ -8,6 +8,7 @@ use DRESeo\Service\DefaultSite;
 use DRESeo\Service\PageSeoStore;
 use DRESeo\Service\PingQueue;
 use DRESeo\Service\SettingsGate;
+use DRESeo\Service\SiteScope;
 use DRESeo\Test\Double\InMemoryPingOutbox;
 use DRESeo\Test\Integration\Double\FixedSite;
 use DRESeo\Test\Integration\Double\InMemorySettings;
@@ -68,6 +69,7 @@ final class ContentChangePingTest extends TestCase
         // The default site is site 1, slug `amira`.
         $api = $this->createStub(Manager::class);
         $api->method('read')->willReturn(new Response(new FixedSite()));
+        $api->method('search')->willReturn(new Response([new FixedSite()]));
 
         $services = new ServiceManager();
         $services->setService('Omeka\\Settings', $this->settings);
@@ -82,6 +84,12 @@ final class ContentChangePingTest extends TestCase
         $services->setService('Omeka\\Logger', $logger);
         $this->siteSettings = new InMemorySiteSettings();
         $services->setService(PageSeoStore::class, new PageSeoStore($this->siteSettings));
+        $services->setService(SiteScope::class, new SiteScope(
+            new SettingsGate($this->settings),
+            $services->get(DefaultSite::class),
+            $this->siteSettings,
+            $api
+        ));
 
         $module = new Module();
         $module->setServiceLocator($services);
