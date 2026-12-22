@@ -98,6 +98,14 @@ final class InstanceConfigTest extends TestCase
         foreach ($blocked as $path) {
             $this->assertFalse($robots->allows($path), $path);
         }
+        // The same pages where DRE Site URLs puts them: AMIRA without /s/,
+        // and a site at the root of its host.
+        $prefixed = $robots->withSitePrefixes(['', '/amira']);
+        foreach ($blocked as $path) {
+            foreach (self::addresses($path) as $address) {
+                $this->assertFalse($prefixed->allows($address), $address);
+            }
+        }
 
         $crawlable = [
             // Landing pages and clean pagination.
@@ -128,7 +136,16 @@ final class InstanceConfigTest extends TestCase
         ];
         foreach ($crawlable as $path) {
             $this->assertTrue($robots->allows($path), $path);
+            foreach (self::addresses($path) as $address) {
+                $this->assertTrue($prefixed->allows($address), $address);
+            }
         }
+    }
+
+    /** @return list<string> a site path at core's address, without `/s/`, and at a host's root */
+    private static function addresses(string $path): array
+    {
+        return [$path, str_replace('/s/amira/', '/amira/', $path), str_replace('/s/amira/', '/', $path)];
     }
 
     /** Every class the wiring names is a file of src/ (the real container is tests/Integration/WiringTest's). */

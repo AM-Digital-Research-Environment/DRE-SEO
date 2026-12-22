@@ -76,7 +76,7 @@ There are no third-party dependencies, so `composer install` is **not** required
 autoloads the `DRESeo\` namespace from `src/`.
 
 **Requirements:** Omeka S `^4.2.1`, PHP `>= 8.4`. CI covers both the supported
-floor (PHP 8.4) and the production runtime (PHP 8.5).
+floor (Omeka S 4.2.1, PHP 8.4) and what production runs (Omeka S 4.3.0, PHP 8.5).
 
 ---
 
@@ -114,14 +114,16 @@ install.
 ### Per-page SEO
 
 **Admin → SEO → Static pages** lists every site page with editable **meta title**, **meta
-description**, **share image** (asset ID), **indexing** (default / index / noindex) and
+description**, **share image** (chosen from Omeka's assets), **indexing** (default / index / noindex) and
 **JSON-LD** (on / off). Blank fields fall back to the page's own title and the site-wide
 defaults. A page set to noindex leaves the pages sitemap at once. Resource pages are not
 listed — their SEO is automatic.
 
 ### Admin dashboard
 
-**Admin → SEO** shows what is configured, the sitemap/robots URLs with public-resource counts,
+**Admin → SEO** shows what is configured, each site's address, indexing and sitemap, whether
+Omeka's own JSON-LD is still on beside the module's, the sitemap/robots URLs with
+public-resource counts,
 and a **Regenerate** button that clears the sitemap cache so it rebuilds on the next request —
 needed only after a change that bypasses Omeka's API, or to see a save in the sitemap
 before the five quiet minutes it otherwise waits for.
@@ -466,7 +468,7 @@ whole site is set to noindex, no sitemap is served and robots.txt names none.
 
 Output is cached under `files/dre-seo-cache/` for the **Sitemap cache lifetime**. Creating,
 editing or deleting an item, item set, site page, media or site does not clear it: the save
-records the time of the change, and a document built before it is rebuilt once the site has
+records the time of the change, for the sites the record is on and those it has just left, and a document built before it is rebuilt once the site has
 gone five minutes without another (`XmlCache::QUIET_PERIOD`). A MongoDB2OmekaS sync re-saves
 thousands of records, and clearing on each save would have crawlers rebuild the sitemap
 after every one; settled, the sync is rebuilt once, after it ends (or when the lifetime
@@ -496,8 +498,8 @@ The code is split as in IWAC SEO: `SitemapGenerator` decides which URLs go in wh
 `/login`, `/logout`, `/maintenance`, and the query variants AMIRA's pages generate without
 end — DRE Search's results page with a query, facets or a tab (`/s/*/dre-search?`) and
 Omeka's item, item-set and media browse with filters or sorts (`/s/*/item?`,
-`/s/*/item-set?`, an item set's landing page `/s/*/item-set/*?`), among them
-the `?property[…]` link every metadata value carries. Those pages already say `noindex,
+`/s/*/item-set?`, an item set's landing page `/s/*/item-set/*?`), `?property[…]` among
+them. Those pages already say `noindex,
 follow`, but a noindex has to be crawled to be read: Google's guidance on faceted
 navigation is to disallow such URLs instead, and the records they list are reached through
 the sitemap. Clean pagination (`?page=`) stays allowed, as a finite path to every record;
@@ -506,7 +508,9 @@ sitemaps list, and the `/dre-search/api/*` endpoints DRE Search's pages render f
 
 The rules are instance data, `dre_seo.robots` in `config/instance.config.php` (`*` is any
 characters, `$` the end; the longest match wins, Allow a tie), and overridable from
-`config/local.config.php`. While **Discourage indexing** is on, robots.txt is
+`config/local.config.php`. Write a rule about site pages with core's address, `/s/*/…`: it
+is repeated for each address DRE Site URLs gives a site on the host asked (`/amira/item?`,
+or `/item?` on a site's own host). While **Discourage indexing** is on, robots.txt is
 `Disallow: /` alone.
 
 ### Sites on a host of their own (DRE Site URLs)
@@ -520,6 +524,8 @@ requested on (`SiteHosts`, over the module's optional `DRESiteUrls\SiteUrls` ser
   and its children are that site's, at that host's root. The site still needs **Include in
   sitemap & IndexNow** ticked, like any site other than the default one; without it its host
   names no sitemap and `/sitemap.xml` is `404` there.
+* The query-variant rules of `/robots.txt` cover each site where it lives: `/<slug>/…` for a
+  site served without `/s/`, `/…` for one at the root of the host.
 * On the primary host, `/robots.txt` leaves such a site out, and `/sitemap.xml` stays the
   default site's (or that of a site given the root of the primary host itself).
 * IndexNow URLs name their site's home host; the drain submits each host on its own, with
@@ -530,8 +536,8 @@ requested on (`SiteHosts`, over the module's optional `DRESiteUrls\SiteUrls` ser
   address, an internal host), the router and `serverUrl()` copy that name; it is never
   advertised.
 
-Without the module, or with its rules off, all of this behaves as before: every site on the
-request's host.
+Without the module, or with its rules off, every site is on one host: the one in Omeka's
+**Server URL** setting (4.3.0 and later), else the request's.
 
 ### llms.txt
 
@@ -560,11 +566,12 @@ agents a person points at the site, which is also why it is cheap to keep accura
 ## IndexNow ping — and the bulk-sync caveat
 
 When **Ping IndexNow** is on, a public item, item set or page that is **created**,
-**updated**, **made private** or **deleted** queues its page URL on the default site (the
-home page at its own page URL, its canonical); a page of another site is not pinged. An
-update's earlier visibility is noted at `api.hydrate.pre`, and a deleted record's URL at
-`api.delete.pre`, while it can still be built — it is queued at `api.delete.post`, so a
-delete that fails pings nothing.
+**updated**, **made private**, **taken off a site** or **deleted** queues its page URL on
+each site that has a sitemap (the home page at its own page URL, its canonical). The URLs a
+record has before an update are noted at `api.hydrate.pre`, and before a deletion at
+`api.delete.pre`, while they can still be built. They are queued once the change succeeded,
+so an address a record leaves, a renamed page's among them, is recrawled and dropped, and a
+save that fails pings nothing.
 
 The queue is a table of its own, `dre_seo_ping`: one row per URL, so two saves at once
 never touch the same row and a record saved twice is queued once. A five-minute cron
@@ -652,6 +659,7 @@ DRESeo/
 │       ├── ResourceSummary.php       # a record's description, or a generated one
 │       ├── SettingsGate.php          # typed reads of the dre_seo_* settings
 │       ├── DefaultSite.php           # the site the host-root endpoints speak for
+│       ├── SiteAddress.php           # a site's absolute base URL
 │       ├── SiteHosts.php             # which host each site lives on (DRE Site URLs, optional)
 │       ├── ViewLocale.php            # the page language
 │       ├── StructuredData.php        # schema.org JSON-LD of a record (forResource)
@@ -738,7 +746,7 @@ project item-set redirect, IndexNow and sitemap invalidation from API events, th
 outbox and its drain job on SQLite, the IndexNow submission through Laminas' HTTP client,
 install, upgrade and uninstall on an inactive module, Laminas head helpers, the sitemap SQL
 on a DBAL connection, and the sitemap controller's headers and 503. Point `OMEKA_PATH` at an
-installed Omeka S 4.2.1 (the official release zip, or a checkout after
+installed Omeka S 4.2.1 or 4.3.0 (the official release zip, or a checkout after
 `composer install --no-dev`):
 
 ```bash
@@ -750,8 +758,8 @@ production ownership of the Laminas, Doctrine and PSR classes.
 
 GitHub Actions (`.github/workflows/ci.yml`) runs the syntax sweep and the unit suite on
 PHP 8.4 and the production PHP 8.5, the translation, PSR-12 and PHPStan gates at the 8.4
-floor (PHPStan against the same Omeka release), and the integration suite on PHP 8.5 against the checksum-pinned official Omeka S
-4.2.1 release. The release workflow calls `ci.yml` on the tag, so a release is gated on
+floor, and the integration suite on PHP 8.5. PHPStan and the integration suite each run
+against the checksum-pinned official Omeka S 4.2.1 and 4.3.0 releases. The release workflow calls `ci.yml` on the tag, so a release is gated on
 the whole suite, the integration tests included, before it builds `DRESeo.zip`. See [CONTRIBUTING.md](CONTRIBUTING.md) for the conventions, including the
 rule for the PHPStan baseline.
 
@@ -763,7 +771,8 @@ rule for the PHPStan baseline.
    `<url>` entries with `<lastmod>`. `curl -sI https://HOST/sitemap.xml` shows
    `Last-Modified`; edit a public item and the next request's is newer.
 2. `curl -s https://HOST/robots.txt` → `Disallow: /admin/`, `Disallow: /s/*/dre-search?`
-   and the other query-variant rules, the `Allow: …?page=` lines and a `Sitemap:` line.
+   and the other query-variant rules (each again as `/amira/…`, AMIRA's address under DRE
+   Site URLs), the `Allow: …?page=` lines and a `Sitemap:` line.
    `curl -s https://HOST/llms.txt | head` → `# AMIRA — …` and a link to `https://HOST/mcp`.
 3. View-source an item page (`/s/amira/item/100`): confirm `<title>`, `description`, `og:*`,
    `twitter:*`, `<link rel="canonical">` and a `application/ld+json` block. Validate the JSON-LD

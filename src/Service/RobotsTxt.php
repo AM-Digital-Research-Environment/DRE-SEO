@@ -18,11 +18,18 @@ namespace DRESeo\Service;
  * precedence, so tests can prove that landing pages, pagination and every
  * sitemap URL stay crawlable under whatever the configuration says. Ported
  * from IWAC SEO; DRE keeps its staging switch, which closes the whole site.
+ *
+ * The configured rules name a site's pages by core's address
+ * ({@see SITE_WILDCARD}). Where DRE Site URLs serves a site at another one,
+ * {@see withSitePrefixes()} repeats them for it.
  */
 final class RobotsTxt
 {
     /** Never useful to a crawler, whatever the instance. */
     private const CORE_DISALLOW = ['/admin/', '/login', '/logout', '/maintenance'];
+
+    /** How a rule about any site's pages starts: core's address, whatever the slug. */
+    private const SITE_WILDCARD = '/s/*/';
 
     /** @var string[] */
     private readonly array $disallow;
@@ -38,6 +45,41 @@ final class RobotsTxt
     {
         $this->disallow = array_values(array_unique(array_merge(self::CORE_DISALLOW, self::clean($disallow))));
         $this->allow = self::clean($allow);
+    }
+
+    /**
+     * The same rules, with each one about a site's pages repeated
+     * for the addresses sites have on this host ({@see SiteHosts::prefixesHere()}).
+     * The rules for core's address stay: those addresses redirect, and a crawler that
+     * holds an old link should not follow it either.
+     *
+     * @param list<string> $prefixes e.g. `/amira`, or `''` for a site at the host's root
+     */
+    public function withSitePrefixes(array $prefixes): self
+    {
+        return $prefixes === [] ? $this : new self(
+            self::forPrefixes($this->disallow, $prefixes),
+            self::forPrefixes($this->allow, $prefixes)
+        );
+    }
+
+    /**
+     * @param string[]     $rules
+     * @param list<string> $prefixes
+     * @return list<string>
+     */
+    private static function forPrefixes(array $rules, array $prefixes): array
+    {
+        $out = [];
+        foreach ($rules as $rule) {
+            $out[] = $rule;
+            if (str_starts_with($rule, self::SITE_WILDCARD)) {
+                foreach ($prefixes as $prefix) {
+                    $out[] = $prefix . '/' . substr($rule, strlen(self::SITE_WILDCARD));
+                }
+            }
+        }
+        return $out;
     }
 
     /**

@@ -4,7 +4,7 @@ declare(strict_types=1);
 /**
  * Bootstrap for the suite that runs against a real Omeka S installation.
  *
- * OMEKA_PATH must point at an Omeka S 4.2.1 tree with its Composer runtime
+ * OMEKA_PATH must point at an Omeka S 4.2.1 or 4.3.0 tree with its Composer runtime
  * installed: the official release zip, or a checkout after
  * `composer install --no-dev`. The module adds no framework dependencies of
  * its own, so the Laminas, Doctrine and Omeka classes under test are exactly

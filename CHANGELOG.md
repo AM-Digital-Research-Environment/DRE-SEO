@@ -9,6 +9,53 @@ GitHub release and shipped no installable asset.
 
 ## [Unreleased]
 
+### Fixed
+
+- **robots.txt blocks query variants at the sites' own addresses** (with DRE Site
+  URLs). Its rules name `/s/*/…`, but AMIRA is served at `/amira/…`, so none of
+  them applied there and crawlers were free to walk every filter, sort and
+  search. Each rule about site pages is now repeated for the addresses sites
+  have on the host asked: `/amira/item?`, or `/item?` on a site's own host.
+  Without that module nothing changes.
+- **robots.txt, the sitemaps, `/llms.txt` and Admin → SEO follow Omeka's Server
+  URL setting** (new in 4.3.0). They took the host of the request, so behind a
+  proxy they could name an internal host while every page named the public one.
+  Admin → SEO also shows each site's own host under DRE Site URLs.
+- **An item taken off a site is noticed there.** Only the sites an item was on
+  after the save were considered, so the site it left kept listing it until the
+  sitemap cache ran out (a day), and IndexNow was not told. Its old address is
+  now queued and that site's sitemap rebuilt, as after a deletion. The old
+  address of a page given a new slug is queued as well.
+- **The Static-page SEO table is usable at desktop widths.** Its fields had a
+  minimum width wider than their columns, so the description lay over the title
+  and the share image. Columns are now sized for what they hold, and Save stays
+  in reach at the top of the screen.
+- Every field of that table names its page and its column to a screen reader;
+  none had a label.
+- The sitemap of a site named in its address (`/s/{slug}/sitemap.xml`, or one on
+  a host of its own) answers `503` when the database cannot be read, as the
+  default site's does, not `404`, which tells a crawler that it is gone.
+- **Admin → SEO states what is so.** Its warnings show as Omeka's warning boxes,
+  in a readable colour, instead of pale orange text. Omeka's own JSON-LD is no
+  longer reported as disabled when only the module's is off, and where both are
+  on, a link leads to the setting. A sitemap that answers `404`, because
+  indexing is discouraged or the default site was left out, is not linked. The
+  screen shows each site's real address rather than `/s/{slug}`, and no longer
+  says that a save clears the sitemap cache.
+
+### Changed
+
+- The share image of a static page is chosen from Omeka's assets, with a
+  preview, instead of typed as an asset ID. Stored overrides are unchanged.
+- The controllers, the head metadata, the citation helper and the save
+  listeners require the module's own services, which Omeka always gives them.
+  The paths they took without one ran only in tests, which now take the real
+  ones.
+- CI analyses the module and runs the integration suite against Omeka S 4.3.0,
+  which production runs, as well as 4.2.1, the declared floor. Until now only
+  4.2.1 was tested. The wiring test builds every service the module registers,
+  read from its config, not a hand-kept list.
+
 ## [1.7.2] - 2026-12-21
 
 ### Fixed
@@ -51,7 +98,7 @@ GitHub release and shipped no installable asset.
   - **Per-site identity & indexing controls:** Sites → *{site}* → Settings → SEO now provides per-site `dre_seo_noindex`, `dre_seo_sitemap_include`, `dre_seo_default_description` (falling back to the Omeka site summary before the global default), `dre_seo_default_share_image`, `dre_seo_twitter_site` (supporting `none`/`-` to suppress an inherited global handle), `dre_seo_publisher_name` / `dre_seo_publisher_url` (used in `WebSite.publisher` JSON-LD and authority entry citations), and `dre_seo_access_statement`.
   - **Per-site Static-page SEO admin screen:** every site now has its own **Sites → *{site}* → Static pages SEO** route (`admin/site/slug/dre-seo-pages`) as well as `?site=<slug>` support on `admin/dre-seo/pages`, clearing only that site's sitemap cache on save.
   - **Sites overview on Admin → SEO:** the dashboard now lists every site with its visibility, indexing state, sitemap URL and counts, Omeka core JSON-LD embed status, and direct links to its Static pages SEO and Site settings.
-  - **Foreign-resource 301 redirect (`ForeignResourceRedirect`):** requesting a resource under a site that does not hold it permanently redirects to the sole public site that holds it (priority `-110` on `EVENT_ROUTE`, before project item-set redirects).
+  - **Foreign-resource 301 redirect (`ForeignResourceRedirect`):** requesting a resource under a site that does not hold it permanently redirects to the sole public site that holds it (priority `-110` on `EVENT_ROUTE`, after the project item-set redirect).
   - **Class-dispatch coverage check (`TemplateCoverage::unmappedClasses()`):** Admin → SEO now also flags resource classes in use on class-dispatched templates (such as template 35) that are missing from `class_dispatch.types` or `class_dispatch.kinds`.
   - **`CitationKind::Webpage`:** `bibo:Webpage` now maps to a dedicated `webpage` citation kind (CSL `webpage`, BibTeX `@online`, RIS `ELEC`, Zotero `webpage`) instead of `post`.
 

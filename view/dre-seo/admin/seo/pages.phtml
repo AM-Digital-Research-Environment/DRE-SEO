@@ -10,13 +10,22 @@
 
 $this->headLink()->appendStylesheet($this->assetUrl('css/admin.css', 'DRESeo'));
 
+$columns = [
+    'page'        => $this->translate('Page'),
+    'title'       => $this->translate('Meta title'),
+    'description' => $this->translate('Meta description'),
+    'image'       => $this->translate('Share image'),
+    'robots'      => $this->translate('Indexing'),
+    'jsonld'      => $this->translate('JSON-LD'),
+];
+
 $jsonLdOptions = [
     ''    => $this->translate('On'),
     'off' => $this->translate('Off'),
 ];
 
 $robotsOptions = [
-    ''               => $this->translate('Default (indexable)'),
+    ''               => $this->translate('Default (index)'),
     'index, follow'  => $this->translate('Index, follow'),
     'noindex, follow' => $this->translate('Noindex'),
 ];
@@ -29,21 +38,22 @@ $form->prepare();
 
 <div class="active section" role="tabpanel">
     <p>
-        <?php echo $this->translate('Override the title, description, share image, indexing and JSON-LD for individual static pages. Leave a field blank to fall back to the page’s own content and the site-wide defaults set in Configure. Resource (item) pages derive their SEO automatically and are not listed here.'); ?>
+        <?php echo $this->escapeHtml($this->translate('Override the title, description, share image, indexing and JSON-LD for individual static pages. Leave a field blank to fall back to the page’s own content and the site-wide defaults set in Configure. Resource (item) pages derive their SEO automatically and are not listed here.')); ?>
     </p>
 
     <?php echo $this->form()->openTag($form); ?>
     <?php echo $this->formElement($form->get('csrf')); ?>
+    <?php // Omeka pins #page-actions to the top of the screen: in reach on a site with many pages. ?>
+    <div id="page-actions">
+        <button type="submit"><?php echo $this->escapeHtml($this->translate('Save')); ?></button>
+    </div>
 
-    <table class="tablesaw" data-tablesaw-mode="stack">
+    <table class="tablesaw dre-seo-pages" data-tablesaw-mode="stack">
         <thead>
             <tr>
-                <th><?php echo $this->translate('Page'); ?></th>
-                <th><?php echo $this->translate('Meta title'); ?></th>
-                <th><?php echo $this->translate('Meta description'); ?></th>
-                <th><?php echo $this->translate('Share image (asset ID)'); ?></th>
-                <th><?php echo $this->translate('Indexing'); ?></th>
-                <th><?php echo $this->translate('JSON-LD'); ?></th>
+                <?php foreach ($columns as $column => $label): ?>
+                <th class="<?php echo $this->escapeHtmlAttr('dre-seo-col-' . $column); ?>"><?php echo $this->escapeHtml($label); ?></th>
+                <?php endforeach; ?>
             </tr>
         </thead>
         <tbody>
@@ -52,6 +62,10 @@ $form->prepare();
                 $id = $page->id();
                 $o = $overrides[$id] ?? [];
                 $base = 'pages[' . $id . ']';
+                // The column headings name no field to a screen reader, and
+                // repeat for every page: each control names both.
+                $labelFor = fn (string $column): string => $this->escapeHtmlAttr($columns[$column] . ': ' . $page->title());
+                $image = (new \Omeka\Form\Element\Asset($base . '[image]'))->setValue($o['image'] ?? null);
                 ?>
                 <tr>
                     <td>
@@ -60,20 +74,23 @@ $form->prepare();
                     </td>
                     <td>
                         <input type="text" name="<?php echo $this->escapeHtmlAttr($base . '[title]'); ?>"
+                            aria-label="<?php echo $labelFor('title'); ?>"
                             value="<?php echo $this->escapeHtmlAttr($o['title'] ?? ''); ?>"
                             placeholder="<?php echo $this->escapeHtmlAttr($page->title()); ?>">
                     </td>
                     <td>
-                        <textarea name="<?php echo $this->escapeHtmlAttr($base . '[description]'); ?>" rows="2"
+                        <textarea name="<?php echo $this->escapeHtmlAttr($base . '[description]'); ?>" rows="4"
+                            aria-label="<?php echo $labelFor('description'); ?>"
                             placeholder="<?php echo $this->escapeHtmlAttr($this->translate('150–160 characters')); ?>"><?php echo $this->escapeHtml($o['description'] ?? ''); ?></textarea>
                     </td>
                     <td>
-                        <input type="number" min="0" step="1" class="dre-seo-asset"
-                            name="<?php echo $this->escapeHtmlAttr($base . '[image]'); ?>"
-                            value="<?php echo $this->escapeHtmlAttr((string) ($o['image'] ?? '')); ?>">
+                        <div role="group" aria-label="<?php echo $labelFor('image'); ?>">
+                            <?php echo $this->formAsset($image); ?>
+                        </div>
                     </td>
                     <td>
-                        <select name="<?php echo $this->escapeHtmlAttr($base . '[robots]'); ?>">
+                        <select name="<?php echo $this->escapeHtmlAttr($base . '[robots]'); ?>"
+                            aria-label="<?php echo $labelFor('robots'); ?>">
                             <?php foreach ($robotsOptions as $value => $label): ?>
                                 <option value="<?php echo $this->escapeHtmlAttr($value); ?>"
                                     <?php echo ($o['robots'] ?? '') === $value ? 'selected' : ''; ?>>
@@ -84,7 +101,8 @@ $form->prepare();
                     </td>
                     <td>
                         <?php $jsonLd = ($o['jsonld'] ?? true) === false ? 'off' : ''; ?>
-                        <select name="<?php echo $this->escapeHtmlAttr($base . '[jsonld]'); ?>">
+                        <select name="<?php echo $this->escapeHtmlAttr($base . '[jsonld]'); ?>"
+                            aria-label="<?php echo $labelFor('jsonld'); ?>">
                             <?php foreach ($jsonLdOptions as $value => $label): ?>
                                 <option value="<?php echo $this->escapeHtmlAttr($value); ?>"
                                     <?php echo $jsonLd === $value ? 'selected' : ''; ?>>
@@ -96,11 +114,10 @@ $form->prepare();
                 </tr>
             <?php endforeach; ?>
             <?php if (!count($pages)): ?>
-                <tr><td colspan="6"><?php echo $this->translate('This site has no pages yet.'); ?></td></tr>
+                <tr><td colspan="6"><?php echo $this->escapeHtml($this->translate('This site has no pages yet.')); ?></td></tr>
             <?php endif; ?>
         </tbody>
     </table>
 
-    <button type="submit" class="button"><?php echo $this->translate('Save'); ?></button>
     <?php echo $this->form()->closeTag(); ?>
 </div>

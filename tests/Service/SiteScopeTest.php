@@ -13,6 +13,7 @@ use DRESeo\Service\Citation\IssuedDate;
 use DRESeo\Service\DefaultSite;
 use DRESeo\Service\HeadMetadata;
 use DRESeo\Service\HeadWriter;
+use DRESeo\Service\ImageDimensions;
 use DRESeo\Service\LinkedDataIdentity;
 use DRESeo\Service\ProjectResolver;
 use DRESeo\Service\ResourceSummary;
@@ -27,6 +28,7 @@ use DRESeo\Service\StructuredData;
 use DRESeo\Test\Double\InMemorySitemapRepository;
 use DRESeo\Test\Double\MemoryLogger;
 use Laminas\View\Renderer\PhpRenderer;
+use Omeka\Api\Manager;
 use Omeka\Api\Representation\ItemRepresentation;
 use Omeka\Api\Representation\ItemSetRepresentation;
 use Omeka\Api\Representation\SitePageRepresentation;
@@ -53,7 +55,7 @@ final class SiteScopeTest extends TestCase
         $draft->publicValue = false;
 
         $defaultSite = $this->defaultSiteDouble($amira);
-        $scope = new SiteScope(new SettingsGate($settings), $defaultSite, $siteSettings, null, []);
+        $scope = new SiteScope(new SettingsGate($settings), $defaultSite, $siteSettings, $this->unreadableApi());
 
         // Without per-site opt-in or config list, only the default site has a sitemap.
         $this->assertTrue($scope->sitemapIncluded($amira));
@@ -99,7 +101,7 @@ final class SiteScopeTest extends TestCase
         $draft = new SiteRepresentation('draft', 'Draft', null, [], 4);
         $draft->publicValue = false;
 
-        $scope = new SiteScope(new SettingsGate(new Settings()), $this->defaultSiteDouble($amira));
+        $scope = new SiteScope(new SettingsGate(new Settings()), $this->defaultSiteDouble($amira), new SiteSettings(), $this->unreadableApi());
 
         $icdlOnly = new ItemRepresentation('ICDL work', 35, null, [], null, 70);
         $icdlOnly->siteList = [3 => $icdl];
@@ -124,7 +126,7 @@ final class SiteScopeTest extends TestCase
         $amira = new SiteRepresentation('amira', 'AMIRA', null, [], 1);
         $icdl = new SiteRepresentation('icdl', 'ICDL', null, [], 3);
 
-        $scope = new SiteScope(new SettingsGate($settings), $this->defaultSiteDouble($amira), $siteSettings);
+        $scope = new SiteScope(new SettingsGate($settings), $this->defaultSiteDouble($amira), $siteSettings, $this->unreadableApi());
         $kinds = new CitationKindMap([11 => 'article']);
         $structured = new StructuredData([11 => 'ScholarlyArticle'], 'CreativeWork', $kinds, null, [], null, [], $scope);
         $citationData = new CitationData($kinds);
@@ -136,8 +138,8 @@ final class SiteScopeTest extends TestCase
             $kinds,
             new ResourceSummary($kinds),
             new Signposting($structured, new LinkedDataIdentity()),
-            null,
-            null,
+            new LinkedDataIdentity(),
+            new ImageDimensions(null),
             $scope
         );
 
@@ -159,7 +161,7 @@ final class SiteScopeTest extends TestCase
         $settings = new Settings();
         $amira = new SiteRepresentation('amira', 'AMIRA', null, [], 1);
         $icdl = new SiteRepresentation('icdl', 'ICDL', null, [], 3);
-        $scope = new SiteScope(new SettingsGate($settings), $this->defaultSiteDouble($amira));
+        $scope = new SiteScope(new SettingsGate($settings), $this->defaultSiteDouble($amira), new SiteSettings(), $this->unreadableApi());
         $kinds = new CitationKindMap([]);
         $identity = new LinkedDataIdentity(
             static fn (): object => new class {
@@ -186,7 +188,7 @@ final class SiteScopeTest extends TestCase
             new ResourceSummary($kinds),
             new Signposting($structured, $identity),
             $identity,
-            null,
+            new ImageDimensions(null),
             $scope
         );
 
@@ -206,7 +208,7 @@ final class SiteScopeTest extends TestCase
 
         $amira = new SiteRepresentation('amira', 'AMIRA', null, [], 1);
         $icdl = new SiteRepresentation('icdl', 'ICDL', null, [], 3);
-        $scope = new SiteScope(new SettingsGate(new Settings()), $this->defaultSiteDouble($amira), $siteSettings);
+        $scope = new SiteScope(new SettingsGate(new Settings()), $this->defaultSiteDouble($amira), $siteSettings, $this->unreadableApi());
 
         $builder = new StructuredData(
             [],
@@ -318,6 +320,14 @@ final class SiteScopeTest extends TestCase
         $this->assertNull($resolver->redirectTarget($itemSet, $icdl), 'do not redirect ICDL visitors to an AMIRA-only project');
     }
 
+    /** An API whose site search fails, which leaves the scope the default site alone. */
+    private function unreadableApi(): Manager
+    {
+        $api = $this->createStub(Manager::class);
+        $api->method('search')->willThrowException(new \RuntimeException('no database'));
+        return $api;
+    }
+
     private function defaultSiteDouble(SiteRepresentation $site): DefaultSite
     {
         $settings = new Settings();
@@ -332,7 +342,7 @@ final class SiteScopeTest extends TestCase
                 return $this->site;
             }
         };
-        $api = $this->createStub(\Omeka\Api\Manager::class);
+        $api = $this->createStub(Manager::class);
         $api->method('read')->willReturn($response);
         return new DefaultSite($api, $settings);
     }

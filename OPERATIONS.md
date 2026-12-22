@@ -67,7 +67,9 @@ press **Admin → SEO → Regenerate**.
 browse pages and allows their clean `?page=` pagination (the rules are `dre_seo.robots`,
 described in the [README](README.md#robotstxt)). `curl -s https://HOST/robots.txt` should
 show the `Allow: /s/*/item?page=` lines, `Disallow: /s/*/dre-search?` and a `Sitemap:`
-line. Search Console's robots.txt report shows the copy Google fetched; Google rereads it
+line; with DRE Site URLs serving AMIRA at `/amira/`, also `Disallow: /amira/dre-search?`
+and the like. A sitemap or robots.txt that names an internal host behind a proxy is fixed by
+Omeka's **Server URL** (Admin → Settings, 4.3.0 and later). Search Console's robots.txt report shows the copy Google fetched; Google rereads it
 within a day. While **Discourage indexing** is on, the file is `Disallow: /` alone.
 
 **The `Link` header.** Item, item-set and media pages repeat their FAIR Signposting links
@@ -158,10 +160,11 @@ It resets the failed URLs to a fresh start and sends the first batch straight aw
 The sitemaps are cached in `files/dre-seo-cache/` (under Omeka's `file_store.local.base_path`),
 which the PHP-FPM user must be able to write; if it cannot, Omeka's log says so and every
 request builds the sitemap live. Besides the `*.xml` documents the directory holds a
-`generation` stamp, one `.generation` sidecar per document and the lock files; leave them to
-the module. Any create, edit or delete of an item, item set, site page, media or site clears
-the cache; **Admin → SEO → Regenerate** does the same by hand, which is only needed after a
-change that bypasses Omeka (a database import) or after editing `dre_seo.sitemap` in
+`generation` stamp, one `.generation` sidecar per document, the `changed` stamps and the lock
+files; leave them to the module. After any create, edit or delete of an item, item set, site
+page, media or site, the sitemap is rebuilt once five minutes pass without another.
+**Admin → SEO → Regenerate** clears the cache at once, which is only needed after a change
+that bypasses Omeka (a database import) or after editing `dre_seo.sitemap` in
 `config/local.config.php`.
 
 While the database fails, crawlers get the last copy if it expired less than five minutes

@@ -11,6 +11,7 @@ use DRESeo\Service\PageSeoStore;
 use DRESeo\Service\ProjectResolver;
 use DRESeo\Service\RobotsTxt;
 use DRESeo\Service\SettingsGate;
+use DRESeo\Service\SiteAddress;
 use DRESeo\Service\SiteHome;
 use DRESeo\Service\SiteHosts;
 use DRESeo\Service\SiteScope;
@@ -52,12 +53,13 @@ class SitemapController extends AbstractActionController
         private readonly SitemapGenerator $generator,
         private readonly SettingsGate $settings,
         private readonly DefaultSite $defaultSite,
-        private readonly ?PageSeoStore $pageSeoStore = null,
-        private readonly ?ProjectResolver $projects = null,
-        private readonly ?LoggerInterface $logger = null,
-        private readonly RobotsTxt $robots = new RobotsTxt(),
-        private readonly ?SiteScope $siteScope = null,
-        private readonly LlmsTxt $llms = new LlmsTxt(),
+        private readonly SiteAddress $address,
+        private readonly PageSeoStore $pageSeoStore,
+        private readonly ProjectResolver $projects,
+        private readonly LoggerInterface $logger,
+        private readonly RobotsTxt $robots,
+        private readonly SiteScope $siteScope,
+        private readonly LlmsTxt $llms,
     ) {
     }
 
@@ -66,7 +68,7 @@ class SitemapController extends AbstractActionController
         try {
             return parent::onDispatch($e);
         } catch (\Throwable $error) {
-            $this->logger?->err('DRESeo: the sitemap is unavailable; answered 503.', [
+            $this->logger->err('DRESeo: the sitemap is unavailable; answered 503.', [
                 'exception' => $error,
             ]);
             return $this->respond('Temporarily unavailable', 'text/plain; charset=utf-8', 503, [
@@ -78,10 +80,7 @@ class SitemapController extends AbstractActionController
 
     public function indexAction(): Response
     {
-        if (!$this->sitemapEnabled()) {
-            return $this->respondWithStatus(404);
-        }
-        $site = $this->resolveSite();
+        $site = $this->sitemapSite();
         if (!$site) {
             return $this->respondWithStatus(404);
         }
@@ -96,10 +95,7 @@ class SitemapController extends AbstractActionController
 
     public function pagesAction(): Response
     {
-        if (!$this->sitemapEnabled()) {
-            return $this->respondWithStatus(404);
-        }
-        $site = $this->resolveSite();
+        $site = $this->sitemapSite();
         if (!$site) {
             return $this->respondWithStatus(404);
         }
@@ -128,10 +124,7 @@ class SitemapController extends AbstractActionController
 
     public function itemSetsAction(): Response
     {
-        if (!$this->sitemapEnabled()) {
-            return $this->respondWithStatus(404);
-        }
-        $site = $this->resolveSite();
+        $site = $this->sitemapSite();
         if (!$site) {
             return $this->respondWithStatus(404);
         }
@@ -145,10 +138,7 @@ class SitemapController extends AbstractActionController
 
     public function itemsAction(): Response
     {
-        if (!$this->sitemapEnabled()) {
-            return $this->respondWithStatus(404);
-        }
-        $site = $this->resolveSite();
+        $site = $this->sitemapSite();
         if (!$site) {
             return $this->respondWithStatus(404);
         }
@@ -172,18 +162,11 @@ class SitemapController extends AbstractActionController
         // leaves the Sitemap lines out.
         $sitemaps = [];
         if ($this->sitemapEnabled()) {
-            if ($this->siteScope !== null) {
-                foreach ($this->siteScope->sitemapSitesHere() as $site) {
-                    $sitemaps[] = $this->siteScope->sitemapUrl($site, $this->hostUrl($site), $this->siteUrl($site));
-                }
-            } else {
-                $site = $this->defaultSite->get();
-                if ($site !== null && $this->hosts()->listedHere((string) $site->slug())) {
-                    $sitemaps[] = $this->hostUrl($site) . '/sitemap.xml';
-                }
+            foreach ($this->siteScope->sitemapSitesHere() as $site) {
+                $sitemaps[] = $this->siteScope->sitemapUrl($site, $this->hostUrl($site), $this->siteUrl($site));
             }
         }
-        return $this->text($this->robots->render(
+        return $this->text($this->robots->withSitePrefixes($this->hosts()->prefixesHere())->render(
             $sitemaps !== [] ? $sitemaps : null,
             $this->settings->isOn('dre_seo_noindex_site')
         ));
@@ -240,34 +223,26 @@ class SitemapController extends AbstractActionController
      * The site the sitemap speaks for: the route's `site-slug` for per-site
      * sitemaps (`/s/{slug}/sitemap*.xml`), else the site at the root of this
      * request's host (DRE Site URLs), else the default site, unless its
-     * sitemap lives at another address. A database that cannot be read
+     * sitemap lives at another address. Null, answered 404, when there is no
+     * such site or no sitemap is served. A database that cannot be read
      * throws, and {@see onDispatch()} answers 503: a 404 would tell a crawler
      * the sitemap is gone.
      */
-    private function resolveSite(): ?SiteRepresentation
+    private function sitemapSite(): ?SiteRepresentation
     {
-        $slug = (string) $this->params()->fromRoute('site-slug', '');
-        if ($slug !== '') {
-            if ($this->siteScope !== null) {
-                $site = $this->siteScope->siteBySlug($slug);
-                return ($site !== null && $this->siteScope->sitemapIncluded($site)) ? $site : null;
-            }
-            $default = $this->defaultSite->resolve();
-            return ($default !== null && (string) $default->slug() === $slug) ? $default : null;
+        if (!$this->sitemapEnabled()) {
+            return null;
         }
-        $hostSite = $this->hosts()->currentHostSite();
-        if ($hostSite !== null) {
-            $site = $this->siteScope?->siteBySlug($hostSite);
-            return ($site !== null && $this->siteScope?->sitemapIncluded($site)) ? $site : null;
+        $slug = (string) $this->params()->fromRoute('site-slug', '');
+        $named = $slug !== '' ? $slug : $this->hosts()->currentHostSite();
+        if ($named !== null) {
+            $site = $this->siteScope->resolveBySlug($named);
+            return $site !== null && $this->siteScope->sitemapIncluded($site) ? $site : null;
         }
         $site = $this->defaultSite->resolve();
-        if ($site === null) {
-            return null;
-        }
-        if ($this->siteScope !== null && (!$this->siteScope->sitemapIncluded($site) || !$this->siteScope->servesRootSitemap($site))) {
-            return null;
-        }
-        return $site;
+        return $site !== null && $this->siteScope->sitemapIncluded($site) && $this->siteScope->servesRootSitemap($site)
+            ? $site
+            : null;
     }
 
     /**
@@ -280,28 +255,19 @@ class SitemapController extends AbstractActionController
         return $slug !== '' ? $this->siteUrl($site) : $this->hostUrl($site);
     }
 
-    /**
-     * The site's base URL, absolute. On the site's home host when DRE Site
-     * URLs knows it, so a request on another name (an IP address, an
-     * internal host) cannot put that name into a sitemap; else the router's,
-     * on the request's host as ever.
-     */
     private function siteUrl(SiteRepresentation $site): string
     {
-        return $this->hosts()->siteUrl((string) $site->slug()) ?? rtrim(
-            $this->url()->fromRoute('site', ['site-slug' => $site->slug()], ['force_canonical' => true]),
-            '/'
-        );
+        return $this->address->url($site);
     }
 
     private function hostUrl(SiteRepresentation $site): string
     {
-        return SiteHosts::origin($this->siteUrl($site));
+        return $this->address->origin($site);
     }
 
     private function hosts(): SiteHosts
     {
-        return $this->siteScope?->hosts() ?? new SiteHosts();
+        return $this->siteScope->hosts();
     }
 
     /**
@@ -310,7 +276,7 @@ class SitemapController extends AbstractActionController
      */
     private function projectSetsRedirect(SiteRepresentation $site): bool
     {
-        return $this->projects?->redirectsEnabled((int) $site->id()) ?? false;
+        return $this->projects->redirectsEnabled((int) $site->id());
     }
 
     private function ttl(): int
@@ -336,9 +302,6 @@ class SitemapController extends AbstractActionController
      */
     private function noindexPageIds(SiteRepresentation $site): array
     {
-        if ($this->pageSeoStore === null) {
-            return [];
-        }
         try {
             $this->pageSeoStore->setSite($site->id());
             return $this->pageSeoStore->noindexPageIds();

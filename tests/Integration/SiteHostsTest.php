@@ -18,13 +18,9 @@ use DRESeo\Test\Integration\Double\FixedSite;
 use Laminas\EventManager\Event;
 use Laminas\Http\Request;
 use Laminas\Http\Response;
-use Laminas\Mvc\Controller\Plugin\Url as UrlPlugin;
 use Laminas\Mvc\Controller\PluginManager;
 use Laminas\Mvc\MvcEvent;
-use Laminas\Router\Http\Segment;
-use Laminas\Router\Http\TreeRouteStack;
 use Laminas\Router\RouteMatch;
-use Laminas\Uri\Http as HttpUri;
 use Omeka\Api\Adapter\ItemSetAdapter;
 use Omeka\Api\Manager;
 use Omeka\Api\Representation\ItemSetRepresentation;
@@ -69,12 +65,16 @@ final class SiteHostsTest extends OmekaTestCase
         }
     }
 
-    /** The request comes in on $host; DRE Site URLs is installed unless $siteUrls is false. */
-    private function onHost(string $host, bool $siteUrls = true): void
+    /**
+     * The request comes in on $host; DRE Site URLs is installed unless $siteUrls is false.
+     *
+     * @param list<string> $bare sites served without `/s/` on the primary host
+     */
+    private function onHost(string $host, bool $siteUrls = true, array $bare = []): void
     {
         $this->services->setService(
             SiteHosts::SERVICE,
-            new FakeSiteUrls($siteUrls ? ['wm2w' => self::WM2W] : [], [], self::PRIMARY, $host)
+            new FakeSiteUrls($siteUrls ? ['wm2w' => self::WM2W] : [], $bare, self::PRIMARY, $host)
         );
         // Built by its factory, so the service is found as in production.
         $this->services->setService(SiteScope::class, (new SiteScopeFactory())($this->services, SiteScope::class));
@@ -83,17 +83,12 @@ final class SiteHostsTest extends OmekaTestCase
     /** @param array<string,string> $params route parameters beyond the controller and action */
     private function dispatch(string $host, string $action, array $params = []): Response
     {
-        $router = new TreeRouteStack();
-        $router->addRoute('site', new Segment('/s/:site-slug'));
-        $router->setRequestUri(new HttpUri('https://' . $host . '/'));
+        $this->requestOn($host);
         $event = new MvcEvent();
-        $event->setRouter($router);
         $event->setRouteMatch(new RouteMatch(['controller' => SitemapController::class, 'action' => $action] + $params));
 
         $controller = (new SitemapControllerFactory())($this->services, SitemapController::class);
-        $plugins = new PluginManager($this->services);
-        $plugins->setService('url', new UrlPlugin());
-        $controller->setPluginManager($plugins);
+        $controller->setPluginManager(new PluginManager($this->services));
         $controller->setEvent($event);
         $response = $controller->dispatch(new Request(), new Response());
         $this->assertInstanceOf(Response::class, $response);
@@ -143,6 +138,30 @@ final class SiteHostsTest extends OmekaTestCase
 
         $index = $this->dispatch(self::PRIMARY, 'index');
         $this->assertStringContainsString('<loc>https://data.example.test/sitemap-pages.xml</loc>', $index->getContent());
+    }
+
+    /**
+     * AMIRA lives at `/amira/` and WM2W at the root of its own host: the
+     * query-variant rules name those addresses on the host that serves them,
+     * beside core's `/s/*`, and leave DRE Search's API alone.
+     */
+    public function testTheQueryVariantRulesFollowEachSitesAddress(): void
+    {
+        $this->onHost(self::PRIMARY, true, ['amira']);
+        $primary = $this->dispatch(self::PRIMARY, 'robots')->getContent();
+        foreach (['/s/*', '/amira'] as $prefix) {
+            $this->assertStringContainsString("\nDisallow: $prefix/dre-search?\n", $primary);
+            $this->assertStringContainsString("\nDisallow: $prefix/item-set/*?\n", $primary);
+            $this->assertStringContainsString("\nAllow: $prefix/item?page=\n", $primary);
+        }
+        $this->assertStringNotContainsString("\nDisallow: /item?\n", $primary, 'WM2W is on another host');
+
+        $this->onHost(self::WM2W, true, ['amira']);
+        $own = $this->dispatch(self::WM2W, 'robots')->getContent();
+        $this->assertStringContainsString("\nDisallow: /item?\n", $own);
+        $this->assertStringContainsString("\nDisallow: /dre-search?\n", $own);
+        $this->assertStringContainsString("\nAllow: /item?page=\n", $own);
+        $this->assertStringNotContainsString('/amira/', $own);
     }
 
     /**

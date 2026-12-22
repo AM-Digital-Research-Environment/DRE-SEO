@@ -18,8 +18,8 @@ declare(strict_types=1);
  *     BreadcrumbList state — and 301-redirects a research project's item-set
  *     page to the project item, the project's one public page.
  *
- * It owns a handful of `dre_seo_*` settings, three site settings
- * (dre_seo_pages, dre_seo_landing_pages, dre_seo_project_redirect), the
+ * It owns a handful of `dre_seo_*` settings and site settings (SETTINGS below
+ * and Form\SiteSettingsElements::SETTINGS list them all), the
  * IndexNow outbox table `dre_seo_ping` and the sitemap cache in
  * files/dre-seo-cache; install, upgrade and uninstall create, migrate and drop
  * those. No third-party Composer dependencies, so there is no bundled vendor/
@@ -35,7 +35,6 @@ declare(strict_types=1);
 
 namespace DRESeo;
 
-use DRESeo\Service\DefaultSite;
 use DRESeo\Service\HeadMetadata;
 use DRESeo\Service\PageSeoStore;
 use DRESeo\Service\LandingPages;
@@ -272,12 +271,11 @@ class Module extends AbstractModule
 
         // After core's route listeners (priority 1) have read the site, and
         // before dispatch: the theme never renders a page that redirects.
-        // Foreign-resource redirects run first (-110) so a resource requested
-        // under the wrong site goes straight to its sole public site before
-        // project item-set redirects (-100) inspect it.
+        // The higher priority runs first: the project item-set redirect, then
+        // the redirect of a resource its site does not hold.
         $events = $event->getApplication()->getEventManager();
-        $events->attach(MvcEvent::EVENT_ROUTE, [$this, 'redirectForeignResource'], -110);
         $events->attach(MvcEvent::EVENT_ROUTE, [$this, 'redirectProjectItemSet'], -100);
+        $events->attach(MvcEvent::EVENT_ROUTE, [$this, 'redirectForeignResource'], -110);
     }
 
     /**
@@ -301,7 +299,7 @@ class Module extends AbstractModule
     public function attachListeners(SharedEventManagerInterface $sharedEventManager): void
     {
         // Resource show pages — derive meta + JSON-LD from the resource. In
-        // Omeka 4.2.1 only the item and media pages are show pages: an item
+        // Omeka (4.2.1 and 4.3.0) only the item and media pages are show pages: an item
         // set's page (`site/item-set`) is the item browse filtered to the set,
         // and the media controller has no browse.
         $sharedEventManager->attach('Omeka\Controller\Site\Item', 'view.show.after', [$this, 'handleResourceShow']);
@@ -325,10 +323,11 @@ class Module extends AbstractModule
         // sets and pages are sitemap URLs of their own: any create, update or
         // delete can change a sitemap's URL set or a <lastmod> (and an item's
         // visibility decides whether its project's item set is listed), so it
-        // clears the cache, and a public record created, edited, made private
+        // marks the cached sitemap changed, to be rebuilt once saves settle,
+        // and a public record created, edited, made private, taken off a site
         // or deleted is pinged (no-op unless ping is enabled). The pre-events
-        // note what the post-events can no longer read: the visibility a
-        // record had before an update, and the URL of a record being deleted.
+        // note what the post-events can no longer read: where a record was
+        // before the update or the delete.
         foreach (
             [
                 'Omeka\Api\Adapter\ItemAdapter',
@@ -344,12 +343,12 @@ class Module extends AbstractModule
         }
 
         // Changes that can alter a sitemap without being a sitemap URL of
-        // their own clear the cache and queue no IndexNow ping. A site's
+        // their own mark the cache changed and queue no IndexNow ping. A site's
         // navigation and homepage order the pages sitemap, and its item pool
         // and item sets decide which records the other sitemaps list. A media
         // reaches no DRE sitemap document today (the items sitemap carries no
         // image entries, as IWAC SEO's does), but its visibility would the day
-        // one does, and a clear costs one rebuild.
+        // one does, and the change costs one rebuild.
         foreach (['Omeka\Api\Adapter\MediaAdapter', 'Omeka\Api\Adapter\SiteAdapter'] as $adapter) {
             $sharedEventManager->attach($adapter, 'api.create.post', [$this, 'handleSitemapChange']);
             $sharedEventManager->attach($adapter, 'api.update.post', [$this, 'handleSitemapChange']);
@@ -636,21 +635,10 @@ class Module extends AbstractModule
         }
         $affected = [];
         try {
-            if ($services->has(SiteScope::class)) {
-                $scope = $services->get(SiteScope::class);
-                foreach ($scope->allSites() as $site) {
-                    if ($scope->hasOmekaJsonLdEnabled($site)) {
-                        $affected[] = $site;
-                    }
-                }
-            } else {
-                $site = $services->get(DefaultSite::class)->get();
-                if ($site !== null) {
-                    $siteSettings = $services->get('Omeka\Settings\Site');
-                    $siteSettings->setTargetId($site->id());
-                    if (!$siteSettings->get('disable_jsonld_embed')) {
-                        $affected[] = $site;
-                    }
+            $scope = $services->get(SiteScope::class);
+            foreach ($scope->allSites() as $site) {
+                if ($scope->hasOmekaJsonLdEnabled($site)) {
+                    $affected[] = $site;
                 }
             }
         } catch (\Throwable $e) {

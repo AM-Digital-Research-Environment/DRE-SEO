@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace DRESeo\Listener;
 
-use DRESeo\Service\DefaultSite;
 use DRESeo\Service\PageSeoStore;
 use DRESeo\Service\PingQueue;
 use DRESeo\Service\ProjectResolver;
@@ -22,12 +21,13 @@ use Psr\Container\ContainerInterface;
 /**
  * What a save does to the module's view of the site: the sitemap cache is
  * told of the change, and a public item, item set or default-site page that
- * is created, edited, made private or deleted is queued for IndexNow.
+ * is created, edited, made private, taken off a site or deleted is queued for
+ * IndexNow.
  *
  * The API listeners of the Module delegate here. The pre-events note what the
- * post-events can no longer read: the visibility a record had before an
- * update, and the URL of a record being deleted. Those notes are the only
- * state, held in maps keyed by the API request object, so an entry lives
+ * post-events can no longer read: where a record was before an update moved,
+ * hid or renamed it, or a delete removed it. Those notes are the only state,
+ * held in a map keyed by the API request object, so an entry lives
  * exactly as long as its request (batch operations finalize each sub-request
  * separately). The services are fetched when an event needs them, so a
  * request that saves nothing builds none of them, and nothing here may make
@@ -36,37 +36,26 @@ use Psr\Container\ContainerInterface;
 final class ContentChanges
 {
     /**
-     * Whether the record an update changes was public before.
+     * Where a record was before the request changed it: the sites whose
+     * sitemap could list it (null when that cannot be told), and its public
+     * URLs, one per indexed site that held it.
      *
-     * @var \WeakMap<ApiRequest,bool>
+     * @var \WeakMap<ApiRequest,array{sites:list<int>|null,urls:list<string>}>
      */
-    private \WeakMap $wasPublic;
-
-    /**
-     * The URLs of a record a delete removes (one per indexed site that held it).
-     *
-     * @var \WeakMap<ApiRequest,list<string>>
-     */
-    private \WeakMap $deletedUrls;
-
-    /**
-     * The site ids affected by a delete (noted before Doctrine clears relations).
-     *
-     * @var \WeakMap<ApiRequest,list<int>>
-     */
-    private \WeakMap $deletedSites;
+    private \WeakMap $before;
 
     public function __construct(private readonly ContainerInterface $services)
     {
-        $this->wasPublic = new \WeakMap();
-        $this->deletedUrls = new \WeakMap();
-        $this->deletedSites = new \WeakMap();
+        $this->before = new \WeakMap();
     }
 
     /**
-     * Note whether a record was public before an update changes it, so an
-     * edit that makes it private can be pinged too. api.hydrate.pre is the
-     * last point at which the entity still holds its stored visibility.
+     * Note where a public record is before an update changes it. The update
+     * can make it private, take it off a site or give a page another slug,
+     * and the address it leaves is then to be recrawled and the sitemap that
+     * listed it rebuilt. api.hydrate.pre is the last point at which the
+     * entity still holds its stored state. A private record was on no
+     * sitemap and at no public address, so there is nothing to note.
      *
      * @param EventInterface<object|string|null, array<mixed>|object> $event
      */
@@ -77,11 +66,12 @@ final class ContentChanges
         if (
             !$request instanceof ApiRequest
             || $request->getOperation() !== ApiRequest::UPDATE
-            || !is_object($entity) || !method_exists($entity, 'isPublic')
+            || !is_object($entity) || !method_exists($entity, 'isPublic') || !$entity->isPublic()
+            || (!$this->pingEnabled() && !$this->sitemapEnabled())
         ) {
             return;
         }
-        $this->wasPublic[$request] = (bool) $entity->isPublic();
+        $this->note($request, $event->getTarget(), $entity);
     }
 
     /**
@@ -96,12 +86,10 @@ final class ContentChanges
     {
         $request = $event->getParam('request');
         $adapter = $event->getTarget();
-        if (!$request instanceof ApiRequest || !is_object($adapter) || !method_exists($adapter, 'findEntity')) {
-            return;
-        }
-        $pingEnabled = $this->services->get(PingQueue::class)->isEnabled();
-        $sitemapEnabled = $this->services->get(SettingsGate::class)->isOn('dre_seo_sitemap_enabled', true);
-        if (!$pingEnabled && !$sitemapEnabled) {
+        if (
+            !$request instanceof ApiRequest || !is_object($adapter) || !method_exists($adapter, 'findEntity')
+            || (!$this->pingEnabled() && !$this->sitemapEnabled())
+        ) {
             return;
         }
         try {
@@ -109,58 +97,52 @@ final class ContentChanges
         } catch (\Throwable $e) {
             return;
         }
-        if (!is_object($entity)) {
-            return;
-        }
-        $resource = $this->representation($adapter, $entity);
-        if ($sitemapEnabled && $resource !== null) {
-            $siteIds = $this->affectedSiteIds($resource);
-            if ($siteIds !== null) {
-                $this->deletedSites[$request] = $siteIds;
-            }
-        }
-        if (!$pingEnabled) {
-            return;
-        }
-        if (method_exists($entity, 'isPublic') && !$entity->isPublic()) {
-            return;
-        }
-        $urls = $resource !== null ? $this->resourcePublicUrls($resource) : [];
-        if ($urls !== []) {
-            $this->deletedUrls[$request] = $urls;
+        if (is_object($entity)) {
+            $this->note($request, $adapter, $entity);
         }
     }
 
+    private function note(ApiRequest $request, mixed $adapter, object $entity): void
+    {
+        $resource = $this->representation($adapter, $entity);
+        if ($resource === null) {
+            return;
+        }
+        $this->before[$request] = [
+            'sites' => $this->sitemapEnabled() ? $this->affectedSiteIds($resource) : [],
+            'urls' => $this->pingEnabled() && self::isPublic($entity) ? $this->resourcePublicUrls($resource) : [],
+        ];
+    }
+
     /**
-     * A record a save changed: invalidate the affected sites' sitemaps, then
-     * queue the record for IndexNow — a created or updated one when it is
-     * public, so engines crawl the change, or when it has just been made
-     * private, so they recrawl the page and drop it; a deleted one at the URLs
-     * noted before the deletion.
+     * A record a save changed: invalidate the sitemaps of the sites it is on
+     * and of those it left, then queue it for IndexNow. A public record is
+     * queued at the URLs it now has, so engines crawl the change; the URLs
+     * noted before the change are queued too, so that they recrawl a page
+     * that was made private, moved or deleted and drop it.
      *
      * @param EventInterface<object|string|null, array<mixed>|object> $event
      */
     public function handleContentChange(EventInterface $event): void
     {
-        // Read what the request's pre-events noted, whether or not a ping follows.
+        // Read what the request's pre-event noted, whether or not a ping follows.
         $request = $event->getParam('request');
-        $wasPublic = false;
-        $deletedUrls = [];
-        $deletedSites = null;
+        $before = null;
         if ($request instanceof ApiRequest) {
-            $wasPublic = $this->wasPublic[$request] ?? false;
-            $deletedUrls = $this->deletedUrls[$request] ?? [];
-            $deletedSites = $this->deletedSites[$request] ?? null;
-            unset($this->wasPublic[$request], $this->deletedUrls[$request], $this->deletedSites[$request]);
+            $before = $this->before[$request] ?? null;
+            unset($this->before[$request]);
         }
 
-        $pingEnabled = $this->services->get(PingQueue::class)->isEnabled();
-        $sitemapEnabled = $this->services->get(SettingsGate::class)->isOn('dre_seo_sitemap_enabled', true);
+        $pingEnabled = $this->pingEnabled();
+        $sitemapEnabled = $this->sitemapEnabled();
+        if (!$pingEnabled && !$sitemapEnabled) {
+            return;
+        }
 
         $isDelete = (string) $event->getName() === 'api.delete.post';
         $entity = null;
         $resource = null;
-        if (!$isDelete && ($sitemapEnabled || $pingEnabled)) {
+        if (!$isDelete) {
             $response = $event->getParam('response');
             $entity = is_object($response) && method_exists($response, 'getContent') ? $response->getContent() : null;
             if (is_object($entity)) {
@@ -169,25 +151,39 @@ final class ContentChanges
         }
 
         if ($sitemapEnabled) {
-            $siteIds = $isDelete ? $deletedSites : ($resource !== null ? $this->affectedSiteIds($resource) : null);
-            $this->invalidateSitemap($siteIds);
+            $sitesBefore = $before !== null ? $before['sites'] : ($isDelete ? null : []);
+            $sitesNow = $isDelete ? [] : ($resource !== null ? $this->affectedSiteIds($resource) : null);
+            $this->invalidateSitemap(
+                $sitesBefore === null || $sitesNow === null
+                    ? null
+                    : array_values(array_unique([...$sitesNow, ...$sitesBefore]))
+            );
         }
 
         if (!$pingEnabled) {
             return;
         }
-        if ($isDelete) {
-            $urls = $deletedUrls;
-        } else {
-            if (!is_object($entity) || $resource === null) {
-                return;
-            }
-            $isPublic = !method_exists($entity, 'isPublic') || $entity->isPublic();
-            $urls = $isPublic || $wasPublic ? $this->resourcePublicUrls($resource) : [];
-        }
-        foreach ($urls as $url) {
+        $urls = is_object($entity) && $resource !== null && self::isPublic($entity)
+            ? $this->resourcePublicUrls($resource)
+            : [];
+        foreach (array_unique([...$urls, ...($before['urls'] ?? [])]) as $url) {
             $this->queuePing($url);
         }
+    }
+
+    private function pingEnabled(): bool
+    {
+        return $this->services->get(PingQueue::class)->isEnabled();
+    }
+
+    private function sitemapEnabled(): bool
+    {
+        return $this->services->get(SettingsGate::class)->isOn('dre_seo_sitemap_enabled', true);
+    }
+
+    private static function isPublic(object $entity): bool
+    {
+        return !method_exists($entity, 'isPublic') || (bool) $entity->isPublic();
     }
 
     /**
@@ -210,7 +206,7 @@ final class ContentChanges
     private function invalidateSitemap(?array $siteIds = null): void
     {
         try {
-            if (!$this->services->get(SettingsGate::class)->isOn('dre_seo_sitemap_enabled', true)) {
+            if (!$this->sitemapEnabled()) {
                 return;
             }
             $generator = $this->services->get(SitemapGenerator::class);
@@ -287,14 +283,13 @@ final class ContentChanges
         if (!method_exists($resource, 'siteUrl')) {
             return [];
         }
-        $sites = $this->targetSitemapSites();
+        $scope = $this->services->get(SiteScope::class);
+        $sites = $scope->sitemapSites();
         if ($sites === []) {
             return [];
         }
         $urls = [];
-        $hosts = $this->services->has(SiteScope::class)
-            ? $this->services->get(SiteScope::class)->hosts()
-            : SiteHosts::fromContainer($this->services);
+        $hosts = $scope->hosts();
         foreach ($sites as $site) {
             $url = $this->resourceUrlForSite($resource, $site);
             if ($url !== null) {
@@ -321,10 +316,7 @@ final class ContentChanges
                 if ($setIds !== null && !isset($setIds[(int) $resource->id()])) {
                     return null;
                 }
-                if (
-                    $this->services->has(ProjectResolver::class)
-                    && $this->services->get(ProjectResolver::class)->redirectTarget($resource, $site) !== null
-                ) {
+                if ($this->services->get(ProjectResolver::class)->redirectTarget($resource, $site) !== null) {
                     return null;
                 }
                 return $resource->siteUrl($site->slug(), true);
@@ -352,9 +344,6 @@ final class ContentChanges
                 return [(int) $resource->site()->id()];
             }
             if ($resource instanceof ItemSetRepresentation) {
-                if (!$this->services->has(SiteScope::class)) {
-                    return null;
-                }
                 $ids = [];
                 foreach ($this->services->get(SiteScope::class)->allSites() as $site) {
                     $setIds = SiteScope::siteItemSetIds($site);
@@ -383,19 +372,8 @@ final class ContentChanges
         return null;
     }
 
-    /** @return list<SiteRepresentation> */
-    private function targetSitemapSites(): array
-    {
-        if ($this->services->has(SiteScope::class)) {
-            return $this->services->get(SiteScope::class)->sitemapSites();
-        }
-        $default = $this->services->get(DefaultSite::class)->get();
-        return $default !== null ? [$default] : [];
-    }
-
     private function isNoindexPage(int $siteId, int $pageId): bool
     {
-        return $this->services->has(PageSeoStore::class)
-            && $this->services->get(PageSeoStore::class)->isNoindex($siteId, $pageId);
+        return $this->services->get(PageSeoStore::class)->isNoindex($siteId, $pageId);
     }
 }

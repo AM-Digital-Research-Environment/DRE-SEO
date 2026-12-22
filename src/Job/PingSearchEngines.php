@@ -8,6 +8,7 @@ use DRESeo\Service\Pinger;
 use DRESeo\Service\PingOutcome;
 use DRESeo\Service\PingQueue;
 use DRESeo\Service\SettingsGate;
+use DRESeo\Service\SiteHosts;
 use Omeka\Job\AbstractJob;
 
 /**
@@ -64,7 +65,8 @@ class PingSearchEngines extends AbstractJob
         }
         $groups = [];
         foreach ($batch as $row) {
-            $groups[self::origin((string) $row['url'])][] = $row;
+            // The key file is served at the root of the URL's own host.
+            $groups[SiteHosts::origin((string) $row['url'])][] = $row;
         }
         foreach ($groups as $origin => $rows) {
             $origin = (string) $origin;
@@ -103,16 +105,5 @@ class PingSearchEngines extends AbstractJob
                 ),
             };
         }
-    }
-
-    /** A URL's origin, `scheme://host[:port]`: where its key file is served. */
-    private static function origin(string $url): string
-    {
-        $parts = parse_url($url);
-        $origin = ($parts['scheme'] ?? 'https') . '://' . ($parts['host'] ?? '');
-        if (!empty($parts['port'])) {
-            $origin .= ':' . $parts['port'];
-        }
-        return $origin;
     }
 }

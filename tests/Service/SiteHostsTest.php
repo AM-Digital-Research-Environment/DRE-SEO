@@ -80,6 +80,21 @@ final class SiteHostsTest extends TestCase
         $this->assertSame('/s/amira/item/1', $hosts->onHomeHost('/s/amira/item/1', 'amira'));
     }
 
+    /** The path prefixes of the sites on the host asked, core's `/s/<slug>` aside. */
+    public function testThePrefixesOfTheSitesOnThisHost(): void
+    {
+        $prefixes = static fn (?object $siteUrls): array => (new SiteHosts($siteUrls))->prefixesHere();
+        $primary = 'data.example.test';
+
+        $this->assertSame([], $prefixes(null));
+        $this->assertSame([], $prefixes(new FakeSiteUrls()), 'the rules are off');
+        $this->assertSame([], $prefixes(new FakeSiteUrls(self::HOSTS)), 'the only other address is on another host');
+        $this->assertSame(['/amira'], $prefixes(new FakeSiteUrls(self::HOSTS, ['amira', 'wm2w'])), 'WM2W is at the root of its own host');
+        $this->assertSame(['/amira'], $prefixes(new FakeSiteUrls(self::HOSTS, ['amira'], $primary, '10.0.0.5')), 'an unknown name is the primary host');
+        $this->assertSame([''], $prefixes(new FakeSiteUrls(self::HOSTS, ['amira'], $primary, 'wm2w.example.test')));
+        $this->assertSame(['', '/amira'], $prefixes(new FakeSiteUrls(['icdl' => $primary], ['amira'])));
+    }
+
     public function testRobotsTxtListsTheSitemapsOfTheHostItIsServedOn(): void
     {
         $sites = $this->sites();

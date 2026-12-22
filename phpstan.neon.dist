@@ -23,7 +23,7 @@
 #     getConfigForm(), handleConfigForm(), two admin actions, and two
 #     indexAction()s that answer a Response where Laminas documents a
 #     ViewModel). Changing the type is a signature change, not a fix.
-#   - Defensive checks PHPStan proves redundant against the Omeka 4.2.1
+#   - Defensive checks PHPStan proves redundant against the Omeka
 #     classes: method_exists() guards on Omeka representations, and a label
 #     fallback in the citation helper. Removing them changes what an older
 #     Omeka or a future format does, which is a behaviour change.

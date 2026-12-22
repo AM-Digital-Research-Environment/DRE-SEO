@@ -21,12 +21,14 @@ use DRESeo\Service\SiteScope;
 use DRESeo\Service\StructuredData;
 use DRESeo\Test\Double\FakeSiteUrls;
 use Laminas\View\Renderer\PhpRenderer;
+use Omeka\Api\Manager;
 use Omeka\Api\Representation\ItemRepresentation;
 use Omeka\Api\Representation\ItemSetRepresentation;
 use Omeka\Api\Representation\SitePageRepresentation;
 use Omeka\Api\Representation\SiteRepresentation;
 use Omeka\Api\Representation\ValueRepresentation;
 use Omeka\Settings\Settings;
+use Omeka\Settings\SiteSettings;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -66,9 +68,35 @@ final class HeadMetadataTest extends TestCase
             new ResourceSummary($kinds),
             new Signposting($structuredData, $identity),
             $identity,
-            $dimensions,
-            $siteScope,
+            $dimensions ?? new ImageDimensions(null),
+            $siteScope ?? self::siteScope($store),
         );
+    }
+
+    /** The scope of an installation whose one site is AMIRA. */
+    private static function siteScope(Settings $settings, SiteHosts $hosts = new SiteHosts()): SiteScope
+    {
+        $settings->set('default_site', 1);
+        $api = new class (self::amiraSite()) extends Manager {
+            public function __construct(private readonly SiteRepresentation $site)
+            {
+            }
+
+            public function read(string $resource, mixed $id, array $data = []): object
+            {
+                return new class ($this->site) {
+                    public function __construct(private readonly SiteRepresentation $site)
+                    {
+                    }
+
+                    public function getContent(): SiteRepresentation
+                    {
+                        return $this->site;
+                    }
+                };
+            }
+        };
+        return new SiteScope(new SettingsGate($settings), new DefaultSite($api, $settings), new SiteSettings(), $api, [], $hosts);
     }
 
     private static function amiraSite(): SiteRepresentation
@@ -267,16 +295,7 @@ final class HeadMetadataTest extends TestCase
     public function testARequestOnAnUnknownHostIsCanonicalOnTheSitesHomeHost(): void
     {
         $site = self::amiraSite();
-        $settings = new Settings();
-        $settings->set('default_site', 1);
-        $scope = new SiteScope(
-            new SettingsGate($settings),
-            new DefaultSite($this->createStub(\Omeka\Api\Manager::class), $settings),
-            null,
-            null,
-            [],
-            new SiteHosts(new FakeSiteUrls(['wm2w' => 'wm2w.example.test'], [], 'data.example.test', '10.0.0.5')),
-        );
+        $scope = self::siteScope(new Settings(), new SiteHosts(new FakeSiteUrls(['wm2w' => 'wm2w.example.test'], [], 'data.example.test', '10.0.0.5')));
 
         $item = new ItemRepresentation('A record', 4, 'Person', [], 'http://10.0.0.5/s/amira/item/42', 42);
         $record = new PhpRenderer('http://10.0.0.5/s/amira/item/42');
@@ -310,16 +329,7 @@ final class HeadMetadataTest extends TestCase
     public function testTheStructuredDataOfAnUnknownHostNamesTheSitesHomeHost(): void
     {
         $site = self::amiraSite();
-        $settings = new Settings();
-        $settings->set('default_site', 1);
-        $scope = new SiteScope(
-            new SettingsGate($settings),
-            new DefaultSite($this->createStub(\Omeka\Api\Manager::class), $settings),
-            null,
-            null,
-            [],
-            new SiteHosts(new FakeSiteUrls(['wm2w' => 'wm2w.example.test'], [], 'data.example.test', 'example.test')),
-        );
+        $scope = self::siteScope(new Settings(), new SiteHosts(new FakeSiteUrls(['wm2w' => 'wm2w.example.test'], [], 'data.example.test', 'example.test')));
 
         $home = new PhpRenderer();
         self::headMetadataService([], null, null, $scope)->applyPage($home, $site->homepage(), $site, [], true);
@@ -345,9 +355,11 @@ final class HeadMetadataTest extends TestCase
     public function testAnItemSetPageStatesItsBreadcrumbOnItsCleanURLOnly(): void
     {
         $itemSet = new ItemSetRepresentation('Publications', publicUrl: 'https://example.test/s/amira/item-set/29918', idValue: 29918);
+        $site = self::amiraSite();
+        $site->siteItemSetIds = [29918];
 
         $clean = new PhpRenderer('https://example.test/s/amira/item-set/29918');
-        self::headMetadataService()->applyBrowse($clean, self::amiraSite(), $itemSet);
+        self::headMetadataService()->applyBrowse($clean, $site, $itemSet);
         [$page, $breadcrumb] = $clean->jsonLd();
         $this->assertSame('CollectionPage', $page['@type']);
         $this->assertSame('BreadcrumbList', $breadcrumb['@type']);
@@ -357,7 +369,7 @@ final class HeadMetadataTest extends TestCase
         );
 
         $paged = new PhpRenderer('https://example.test/s/amira/item-set/29918?page=2');
-        self::headMetadataService()->applyBrowse($paged, self::amiraSite(), $itemSet);
+        self::headMetadataService()->applyBrowse($paged, $site, $itemSet);
         $this->assertSame([], $paged->jsonLd());
     }
 

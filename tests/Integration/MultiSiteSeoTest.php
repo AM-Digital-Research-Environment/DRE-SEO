@@ -18,12 +18,9 @@ use Laminas\EventManager\Event;
 use Laminas\Http\Request;
 use Laminas\Http\Response;
 use Laminas\Mvc\Application;
-use Laminas\Mvc\Controller\Plugin\Url as UrlPlugin;
 use Laminas\Mvc\Controller\PluginManager;
 use Laminas\Mvc\MvcEvent;
-use Laminas\Router\Http\TreeRouteStack;
 use Laminas\Router\RouteMatch;
-use Laminas\Uri\Http as HttpUri;
 use Omeka\Api\Adapter\ItemSetAdapter;
 use Omeka\Api\Manager;
 use Omeka\Api\Representation\ItemSetRepresentation;
@@ -112,23 +109,11 @@ final class MultiSiteSeoTest extends OmekaTestCase
         $this->settings->set('dre_seo_sitemap_enabled', '1');
         $this->settings->set('dre_seo_sitemap_ttl', '0');
 
-        $router = TreeRouteStack::factory(['routes' => [
-            'site' => [
-                'type' => \Laminas\Router\Http\Segment::class,
-                'options' => ['route' => '/s/:site-slug'],
-            ],
-        ]]);
-        $this->assertInstanceOf(TreeRouteStack::class, $router);
-        $router->setRequestUri(new HttpUri('https://example.test/'));
-
-        $dispatch = function (string $action, array $params = []) use ($router): Response {
+        $dispatch = function (string $action, array $params = []): Response {
             $event = new MvcEvent();
-            $event->setRouter($router);
             $event->setRouteMatch(new RouteMatch(['controller' => SitemapController::class, 'action' => $action] + $params));
             $controller = (new SitemapControllerFactory())($this->services, SitemapController::class);
-            $plugins = new PluginManager($this->services);
-            $plugins->setService('url', new UrlPlugin());
-            $controller->setPluginManager($plugins);
+            $controller->setPluginManager(new PluginManager($this->services));
             $controller->setEvent($event);
             $res = $controller->dispatch(new Request(), new Response());
             $this->assertInstanceOf(Response::class, $res);
