@@ -82,7 +82,7 @@ msgid "Covering %1$s public items, %2$s item sets and %3$s pages."
 msgstr ""
 
 #: view/dre-seo/admin/seo/pages.phtml
-msgid "Default (indexable)"
+msgid "Default (index)"
 msgstr ""
 
 #: src/Form/SiteSettingsElements.php
@@ -131,7 +131,7 @@ msgid "Emitted as twitter:site on this site’s pages. Blank inherits the global
 msgstr ""
 
 #: view/dre-seo/admin/seo/dashboard.phtml
-msgid "Enabled (turn off)"
+msgid "Enabled"
 msgstr ""
 
 #: view/dre-seo/admin/seo/dashboard.phtml
@@ -342,7 +342,7 @@ msgid "Serve /sitemap.xml and /robots.txt"
 msgstr ""
 
 #: view/dre-seo/admin/seo/pages.phtml
-msgid "Share image (asset ID)"
+msgid "Share image"
 msgstr ""
 
 #: view/dre-seo/admin/seo/dashboard.phtml
@@ -419,7 +419,7 @@ msgid "The page that presents each item set’s records, named in the breadcrumb
 msgstr ""
 
 #: view/dre-seo/admin/seo/dashboard.phtml
-msgid "The sitemap is cached, and saving, editing or deleting a record, page, media or site clears the cache. Clear it by hand after a change that bypasses Omeka (a database import, say), or after editing config/local.config.php."
+msgid "The sitemap is cached. After a record, page, media or site is saved or deleted, it is rebuilt once five minutes pass without another change. Clear the cache by hand to rebuild it now, after a change that bypasses Omeka (a database import, say), or after editing config/local.config.php."
 msgstr ""
 
 #: view/dre-seo/admin/seo/dashboard.phtml
@@ -479,6 +479,10 @@ msgid "no label"
 msgstr ""
 
 #: view/dre-seo/admin/seo/dashboard.phtml
+msgid "no sitemap is served while indexing is discouraged"
+msgstr ""
+
+#: view/dre-seo/admin/seo/dashboard.phtml
 msgid "paste your snippet in Configure"
 msgstr ""
 
@@ -492,5 +496,9 @@ msgstr ""
 
 #: view/dre-seo/admin/seo/dashboard.phtml
 msgid "the key is not 8–128 hexadecimal characters, so /{key}.txt cannot be served and nothing is sent"
+msgstr ""
+
+#: view/dre-seo/admin/seo/dashboard.phtml
+msgid "turn it off: this module’s replaces it"
 msgstr ""
 

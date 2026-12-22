@@ -26,9 +26,24 @@ GitHub release and shipped no installable asset.
   sitemap cache ran out (a day), and IndexNow was not told. Its old address is
   now queued and that site's sitemap rebuilt, as after a deletion. The old
   address of a page given a new slug is queued as well.
+- **The Static-page SEO table is usable at desktop widths.** Its fields had a
+  minimum width wider than their columns, so the description lay over the title
+  and the share image. Columns are now sized for what they hold, and Save stays
+  in reach at the top of the screen.
+- Every field of that table names its page and its column to a screen reader;
+  none had a label.
+- **Admin → SEO states what is so.** Its warnings show as Omeka's warning boxes,
+  in a readable colour, instead of pale orange text. Omeka's own JSON-LD is no
+  longer reported as disabled when only the module's is off, and where both are
+  on, a link leads to the setting. A sitemap that answers `404`, because
+  indexing is discouraged or the default site was left out, is not linked. The
+  screen shows each site's real address rather than `/s/{slug}`, and no longer
+  says that a save clears the sitemap cache.
 
 ### Changed
 
+- The share image of a static page is chosen from Omeka's assets, with a
+  preview, instead of typed as an asset ID. Stored overrides are unchanged.
 - CI analyses the module and runs the integration suite against Omeka S 4.3.0,
   which production runs, as well as 4.2.1, the declared floor. Until now only
   4.2.1 was tested. The wiring test builds every service the module registers,

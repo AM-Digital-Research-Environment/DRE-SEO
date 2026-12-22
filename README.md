@@ -114,14 +114,16 @@ install.
 ### Per-page SEO
 
 **Admin → SEO → Static pages** lists every site page with editable **meta title**, **meta
-description**, **share image** (asset ID), **indexing** (default / index / noindex) and
+description**, **share image** (chosen from Omeka's assets), **indexing** (default / index / noindex) and
 **JSON-LD** (on / off). Blank fields fall back to the page's own title and the site-wide
 defaults. A page set to noindex leaves the pages sitemap at once. Resource pages are not
 listed — their SEO is automatic.
 
 ### Admin dashboard
 
-**Admin → SEO** shows what is configured, the sitemap/robots URLs with public-resource counts,
+**Admin → SEO** shows what is configured, each site's address, indexing and sitemap, whether
+Omeka's own JSON-LD is still on beside the module's, the sitemap/robots URLs with
+public-resource counts,
 and a **Regenerate** button that clears the sitemap cache so it rebuilds on the next request —
 needed only after a change that bypasses Omeka's API, or to see a save in the sitemap
 before the five quiet minutes it otherwise waits for.

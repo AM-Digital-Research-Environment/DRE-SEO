@@ -72,7 +72,10 @@ class SeoController extends AbstractActionController
             // Null when there is nothing to check against or the query fails.
             'unmappedTemplates' => $this->templates?->unmapped(),
             'unmappedClasses'   => $this->templates?->unmappedClasses(),
-            'sitemapUrl'     => $hostUrl ? $hostUrl . '/sitemap.xml' : '',
+            // Where the default site's sitemap answers; it may have been left out of them.
+            'sitemapUrl'     => $site && $this->siteScope?->sitemapIncluded($site)
+                ? $this->siteScope->sitemapUrl($site, $hostUrl, $this->address->url($site))
+                : '',
             'robotsUrl'      => $hostUrl ? $hostUrl . '/robots.txt' : '',
             // The item sets the sitemap lists: less those redirecting to their project.
             'counts'         => $site
@@ -204,6 +207,7 @@ class SeoController extends AbstractActionController
      *   isPublic:bool,
      *   noindex:bool,
      *   sitemapIncluded:bool,
+     *   siteUrl:string,
      *   sitemapUrl:string,
      *   omekaJsonLdEnabled:bool,
      *   counts:array{items:int,itemSets:int,pages:int},
@@ -225,6 +229,7 @@ class SeoController extends AbstractActionController
                 'isPublic'           => $isPublic,
                 'noindex'            => $this->siteScope->isSiteClosed((int) $site->id()),
                 'sitemapIncluded'    => $this->siteScope->sitemapIncluded($site),
+                'siteUrl'            => $siteUrl,
                 'sitemapUrl'         => $this->siteScope->sitemapUrl($site, $hostUrl, $siteUrl),
                 'omekaJsonLdEnabled' => $this->siteScope->hasOmekaJsonLdEnabled($site),
                 'counts'             => $this->generator->counts(
