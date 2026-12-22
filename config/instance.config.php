@@ -334,7 +334,7 @@ return [
                 'apa'     => 'APA',
                 'mla'     => 'MLA',
             ],
-            'curated_label' => 'As catalogued',
+            'curated_label' => 'As catalogued', // @translate
 
             // Download serialisations offered at /cite/{id}/{format}; `txt` is
             // the default style's citation as plain text.

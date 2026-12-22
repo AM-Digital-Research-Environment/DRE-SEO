@@ -29,6 +29,8 @@ parameters:
     # Omeka and Laminas supertypes they extend that the shim does not.
     scanFiles:
         - Module.php
+        # The catalogue functions, which the tests call without a script.
+        - .github/scripts/lib/po.php
         - tests/Stub/omeka-laminas.stub
     scanDirectories:
         - src

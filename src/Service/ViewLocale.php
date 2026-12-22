@@ -48,6 +48,12 @@ final class ViewLocale
      */
     public static function forCitation(PhpRenderer $view): string
     {
-        return str_starts_with(strtolower(self::resolve($view)), 'fr') ? 'fr' : 'en';
+        return self::citationLocale(self::resolve($view));
+    }
+
+    /** A language code ("fr", "fr_CA") narrowed to one {@see CitationFormatter} knows. */
+    public static function citationLocale(string $language): string
+    {
+        return str_starts_with(strtolower($language), 'fr') ? 'fr' : 'en';
     }
 }

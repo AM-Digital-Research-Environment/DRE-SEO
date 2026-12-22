@@ -46,7 +46,10 @@
       "@php .github/scripts/extract-strings.php",
       "@php .github/scripts/compile-po.php"
     ],
-    "i18n:check": "@php .github/scripts/extract-strings.php --check",
+    "i18n:check": [
+      "@php .github/scripts/extract-strings.php --check",
+      "@php .github/scripts/compile-po.php --check"
+    ],
     "bump-version": "@php .github/scripts/bump-version.php",
     "check": [
       "@i18n:check",
@@ -62,7 +65,7 @@
     "lint:fix": "Fix what PHP_CodeSniffer can fix automatically.",
     "analyse": "Run PHPStan at level 6 against the recorded baseline: the module against the Omeka tree in OMEKA_PATH, then the unit suite against the shim.",
     "i18n": "Regenerate language/template.pot and compile any language/*.po.",
-    "i18n:check": "Fail when language/template.pot no longer matches the sources.",
+    "i18n:check": "Fail when language/template.pot no longer matches the sources, or a language/*.po is incomplete, breaks a placeholder or its typography, or differs from its compiled .mo.",
     "bump-version": "Set the version in module.ini, CITATION.cff and the CHANGELOG heading: composer bump-version -- X.Y.Z (--check X.Y.Z only compares).",
     "check": "Every CI gate except the php -l sweep, composer validate and the Omeka integration test."
   },

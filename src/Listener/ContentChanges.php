@@ -8,6 +8,7 @@ use DRESeo\Service\PingQueue;
 use DRESeo\Service\ProjectResolver;
 use DRESeo\Service\SettingsGate;
 use DRESeo\Service\SiteHosts;
+use DRESeo\Service\SiteLanguages;
 use DRESeo\Service\SiteScope;
 use DRESeo\Service\SitemapGenerator;
 use Laminas\EventManager\EventInterface;
@@ -341,7 +342,9 @@ final class ContentChanges
     {
         try {
             if ($resource instanceof SitePageRepresentation) {
-                return [(int) $resource->site()->id()];
+                // The sitemap of the site's other languages names the page
+                // as a translation, so it changes with it.
+                return $this->services->get(SiteLanguages::class)->groupIds($resource->site());
             }
             if ($resource instanceof ItemSetRepresentation) {
                 $ids = [];

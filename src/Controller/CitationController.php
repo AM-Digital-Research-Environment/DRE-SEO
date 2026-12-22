@@ -9,7 +9,9 @@ use DRESeo\Service\CitationExport;
 use DRESeo\Service\DefaultSite;
 use DRESeo\Service\LinkedDataIdentity;
 use DRESeo\Service\SettingsGate;
+use DRESeo\Service\SiteLanguages;
 use DRESeo\Service\SiteScope;
+use DRESeo\Service\ViewLocale;
 use Laminas\Authentication\AuthenticationService;
 use Laminas\Http\Response;
 use Laminas\Mvc\Controller\AbstractActionController;
@@ -36,6 +38,11 @@ use Omeka\Api\Representation\SiteRepresentation;
  * has no Linked Data URI) is cited at, and named after, the first public site
  * that holds it: never at an AMIRA address that would not show it.
  *
+ * `?lang=fr`, which a French page's links carry ({@see CitationExport::url()}),
+ * asks for the export in French: the plain-text citation, the types the module
+ * words itself, and the title and publisher of the French version of that site,
+ * so that a download agrees with the citation shown beside it.
+ *
  * The downloads are open to scripts on any origin (CORS) and revalidate by
  * their ETag alone (see {@see \DRESeo\Service\HttpCache}). Anonymous
  * downloads may be cached for five minutes. Authenticated downloads are private and must not be stored.
@@ -53,6 +60,7 @@ class CitationController extends AbstractActionController
         private readonly AuthenticationService $authentication,
         private readonly LinkedDataIdentity $identity,
         private readonly SiteScope $siteScope,
+        private readonly SiteLanguages $languages,
     ) {
     }
 
@@ -77,13 +85,18 @@ class CitationController extends AbstractActionController
         if ($site === false) {
             return $this->respondWithStatus(404);
         }
+        $language = $this->params()->fromQuery(CitationExport::LANGUAGE_PARAM, '');
+        $locale = ViewLocale::citationLocale(is_string($language) ? $language : '');
+        if ($site !== null && $locale !== CitationExport::DEFAULT_LOCALE) {
+            $site = $this->languages->siteIn($locale, $site, $item) ?? $site;
+        }
         $record = $this->citationData->build(
             $item,
             $this->identity->uri($item) ?? $this->itemUrl($item, $site),
             $site?->title(),
             $this->siteScope->publisherName($site)
         );
-        $body = $this->citationExport->serialize($record, $format);
+        $body = $this->citationExport->serialize($record, $format, $locale);
         if ($body === null) {
             return $this->respondWithStatus(404);
         }

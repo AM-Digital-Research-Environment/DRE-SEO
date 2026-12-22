@@ -36,33 +36,44 @@ final class CitationExport
     /** The route the downloads are served at, /cite/{id}/{format}. */
     public const ROUTE = 'dre-seo-cite';
 
+    /** The query parameter naming the language of a download. */
+    public const LANGUAGE_PARAM = 'lang';
+
+    /** The language of a download whose link names none. */
+    public const DEFAULT_LOCALE = 'en';
+
     /**
      * A download's absolute URL, assembled from the route rather than written
      * out, so the record rail, the Signposting links and the route cannot
      * disagree, and an Omeka installed under a path keeps it.
+     *
+     * The route is outside every site, so the page's language travels in the
+     * query: `?lang=fr`. An English page's link says nothing, as before.
      */
     public static function url(PhpRenderer $view, int $id, string $format): string
     {
-        return (string) $view->url(self::ROUTE, ['id' => $id, 'format' => $format], ['force_canonical' => true]);
+        $options = ['force_canonical' => true];
+        $locale = ViewLocale::forCitation($view);
+        if ($locale !== self::DEFAULT_LOCALE) {
+            $options['query'] = [self::LANGUAGE_PARAM => $locale];
+        }
+        return (string) $view->url(self::ROUTE, ['id' => $id, 'format' => $format], $options);
     }
 
     /**
      * @param CitationFormatter|null $formatter renders the plain-text citation
      * @param string                 $style     the style it is rendered in
      *                                          (`dre_seo.citation.default_style`)
-     * @param string                 $locale    the language it is rendered in;
-     *                                          a download is the same for every
-     *                                          reader, so it is fixed
      */
     public function __construct(
         private readonly ?CitationFormatter $formatter = null,
         private readonly string $style = 'chicago',
-        private readonly string $locale = 'en',
     ) {
     }
 
     /**
-     * BibTeX entry type and `type` label per thesis degree. Classic BibTeX has
+     * BibTeX entry type per thesis degree, and the {@see THESIS_GENRES} key of
+     * its `type` label, null for none. Classic BibTeX has
      * only @phdthesis and @mastersthesis; the `type` field relabels the rest,
      * and a thesis that names no degree (a habilitation) prints as a plain
      * "Thesis" rather than as a PhD.
@@ -70,23 +81,41 @@ final class CitationExport
     private const THESIS_ENTRIES = [
         'doctoral'  => ['phdthesis', null],
         'masters'   => ['mastersthesis', null],
-        'bachelors' => ['mastersthesis', "Bachelor's thesis"],
+        'bachelors' => ['mastersthesis', 'bachelors'],
     ];
 
-    /** The thesis type exported to RIS M3 and CSL `genre`. */
+    /**
+     * The thesis type exported to RIS M3 and CSL `genre`, per language, as the
+     * formatted citation names it; '' is a thesis that names no degree.
+     */
     private const THESIS_GENRES = [
-        'doctoral'  => 'Doctoral dissertation',
-        'masters'   => "Master's thesis",
-        'bachelors' => "Bachelor's thesis",
+        'en' => [
+            'doctoral'  => 'Doctoral dissertation',
+            'masters'   => "Master's thesis",
+            'bachelors' => "Bachelor's thesis",
+            ''          => 'Thesis',
+        ],
+        'fr' => [
+            'doctoral'  => 'Thèse de doctorat',
+            'masters'   => 'Mémoire de master',
+            'bachelors' => 'Mémoire de licence',
+            ''          => 'Thèse',
+        ],
     ];
 
-    public function serialize(CitationRecord $record, string $format): ?string
+    /**
+     * @param string $locale the language of what the export words itself (the
+     *                       plain-text citation, a thesis's or an entry's type),
+     *                       one {@see CitationFormatter} knows; the record's own
+     *                       values are the same in every language
+     */
+    public function serialize(CitationRecord $record, string $format, string $locale = self::DEFAULT_LOCALE): ?string
     {
         return match ($format) {
-            'bibtex'  => $this->bibtex($record),
-            'ris'     => $this->ris($record),
-            'csljson' => $this->cslJson($record),
-            'txt'     => $this->plainText($record),
+            'bibtex'  => $this->bibtex($record, $locale),
+            'ris'     => $this->ris($record, $locale),
+            'csljson' => $this->cslJson($record, $locale),
+            'txt'     => $this->plainText($record, $locale),
             default   => null,
         };
     }
@@ -95,11 +124,16 @@ final class CitationExport
      * The formatted citation as plain text: the HTML the record page shows,
      * without its markup or entities, on one line.
      */
-    private function plainText(CitationRecord $record): string
+    private function plainText(CitationRecord $record, string $locale): string
     {
-        $html = ($this->formatter ?? new CitationFormatter())->format($record, $this->style, $this->locale);
+        $html = $this->formatter()->format($record, $this->style, $locale);
         $text = mb_scrub(html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8'), 'UTF-8');
         return trim((string) preg_replace('/\s+/u', ' ', $text)) . "\n";
+    }
+
+    private function formatter(): CitationFormatter
+    {
+        return $this->formatter ?? new CitationFormatter();
     }
 
     /** Download filename stem — the DRE id if present, else item-<id>. */
@@ -121,12 +155,22 @@ final class CitationExport
     }
 
     /** CSL `genre` / RIS M3: an entry's or research item's form, a thesis's degree. */
-    private function genre(CitationRecord $record): ?string
+    private function genre(CitationRecord $record, string $locale): ?string
     {
         if ($record->kind === CitationKind::Thesis) {
-            return self::THESIS_GENRES[$record->degree ?? ''] ?? 'Thesis';
+            return self::thesisGenre($record->degree ?? '', $locale);
         }
-        return $record->genre;
+        // An entry's type is this module's wording; a research item's is a
+        // value of the record, which is not translated.
+        return $record->isEntry() && $locale !== self::DEFAULT_LOCALE
+            ? $this->formatter()->entryLabel($record, $locale)
+            : $record->genre;
+    }
+
+    private static function thesisGenre(string $degree, string $locale): string
+    {
+        $genres = self::THESIS_GENRES[$locale] ?? self::THESIS_GENRES[self::DEFAULT_LOCALE];
+        return $genres[$degree] ?? $genres[''];
     }
 
     /** A book's or report's container is its series, not a containing work. */
@@ -150,7 +194,7 @@ final class CitationExport
 
     // ─── BibTeX ──────────────────────────────────────────────────────────────
 
-    private function bibtex(CitationRecord $record): string
+    private function bibtex(CitationRecord $record, string $locale): string
     {
         $kind = $record->kind;
         $type = $kind->bibtexType();
@@ -176,7 +220,7 @@ final class CitationExport
             // the page, the record type a note.
             $this->addField($fields, 'organization', $record->archive);
             $this->addField($fields, 'publisher', $record->publisher);
-            $this->addField($fields, 'note', $record->genre);
+            $this->addField($fields, 'note', $this->genre($record, $locale));
         } else {
             switch ($kind) {
                 case CitationKind::Article:
@@ -195,9 +239,9 @@ final class CitationExport
                     $this->addField($fields, 'publisher', $record->publisher);
                     break;
                 case CitationKind::Thesis:
-                    [$type, $label] = self::THESIS_ENTRIES[$record->degree ?? ''] ?? ['phdthesis', 'Thesis'];
+                    [$type, $degree] = self::THESIS_ENTRIES[$record->degree ?? ''] ?? ['phdthesis', ''];
                     $this->addField($fields, 'school', $record->publisher ?? $record->container);
-                    $this->addField($fields, 'type', $label);
+                    $this->addField($fields, 'type', $degree !== null ? self::thesisGenre($degree, $locale) : null);
                     break;
                 case CitationKind::Report:
                     $this->addField($fields, 'institution', $record->publisher);
@@ -343,7 +387,7 @@ final class CitationExport
 
     // ─── RIS ─────────────────────────────────────────────────────────────────
 
-    private function ris(CitationRecord $record): string
+    private function ris(CitationRecord $record, string $locale): string
     {
         $eol = "\r\n";
         $lines = [];
@@ -379,7 +423,7 @@ final class CitationExport
         $lines[] = $this->risLine('VL', $record->volume);
         $lines[] = $this->risLine('IS', $record->issue);
         $lines[] = $this->risLine('M1', $record->number);
-        $lines[] = $this->risLine('M3', $this->genre($record));
+        $lines[] = $this->risLine('M3', $this->genre($record, $locale));
         $lines[] = $this->risLine('SP', $record->pageFirst);
         $lines[] = $this->risLine('EP', $record->pageLast);
         // SN carries whichever standard number the kind has (RIS has one slot).
@@ -427,7 +471,7 @@ final class CitationExport
 
     // ─── CSL-JSON ────────────────────────────────────────────────────────────
 
-    private function cslJson(CitationRecord $record): string
+    private function cslJson(CitationRecord $record, string $locale): string
     {
         $item = [
             'id'   => $record->accession ?? ('dre-' . $record->id),
@@ -483,7 +527,7 @@ final class CitationExport
                 : $record->number,
             'page'             => $record->pageRange(),
             'number-of-pages'  => $record->pageCount,
-            'genre'            => $this->genre($record),
+            'genre'            => $this->genre($record, $locale),
             'archive'          => $record->archive,
             'archive_location' => $record->archive !== null ? $record->accession : null,
         ];

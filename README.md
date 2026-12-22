@@ -36,6 +36,7 @@ step, the IndexNow cron — are in [OPERATIONS.md](OPERATIONS.md).
 | **XML sitemap** | `/sitemap.xml` index → `/sitemap-pages.xml`, `/sitemap-item-sets.xml`, `/sitemap-items-{n}.xml` (chunked at 50k). Public resources only, each with its real `<lastmod>`; the index dates each child by its latest change; pages set to noindex are left out. No `<changefreq>`/`<priority>` by default — Google and Bing ignore them. Cached: a content save has it rebuilt once the site has gone five minutes without another, and the dashboard's Regenerate clears it at once. |
 | **robots.txt** | `/robots.txt` disallowing `/admin`, the query variants of DRE Search's results page and of Omeka's browse pages (clean `?page=` pagination stays allowed), and pointing crawlers at the sitemap. A staging switch can `Disallow: /` the whole site (and then serves no sitemap). |
 | **llms.txt** | `/llms.txt` ([llmstxt.org](https://llmstxt.org)): a short Markdown guide for language-model agents, pointing them at the AMIRA MCP server, the REST API, the linked-data dump and VoID description, and the collection pages, with the citation and licence conventions. Not served on a staging site. |
+| **Languages** | A site and its versions in other languages, grouped by the Internationalisation module, name each other: `hreflang` links on records and pages, the same alternates in the sitemaps, `og:locale:alternate`, and citation downloads in the language of the page. See [A site in several languages](#a-site-in-several-languages). The module's own interface and generated text are in English and French. |
 | **Google Search Console** | Paste the verification snippet in the module config; the `<meta name="google-site-verification">` tag is injected site-wide. |
 | **Project pages** | A research project's item-set page redirects (301) to the project item, its one public page; the sitemap lists the project item only. |
 | **IndexNow ping** | Optionally notifies Bing/Yandex when public items, item sets or pages are created, edited, made private or deleted. Changed URLs wait in a durable queue table that a five-minute cron sends in batches; transient failures back off and retry, refusals are counted on the dashboard. |
@@ -357,6 +358,43 @@ item is: the Projects item set maps to *Research projects*.
 
 ---
 
+### A site in several languages
+
+AMIRA has one Omeka site per language over the same records. The
+[Internationalisation](https://gitlab.com/Daniel-KM/Omeka-S-module-Internationalisation)
+module groups them (its global setting `internationalisation_site_groups`) and pairs their
+pages. `SiteLanguages` reads both; a site is a language version because it is in the group,
+never because of its slug. Without that module, or for a site in no group, nothing here
+applies and every page and sitemap is as before.
+
+* **`hreflang`.** A record's page, an item set's page and a static page link their versions
+  in every language, themselves included, with `x-default` on the English one. A version
+  counts only when a search engine may index it: the other site is public and not closed to
+  search engines, it holds the record, the paired page is public and not set to noindex, and
+  an item set does not redirect to its project there. So a French site in preparation is
+  named nowhere until it is made public.
+* **Pages** are paired by the relation Internationalisation records, or else by the same
+  slug, unless that page is already paired with another: alternates have to name each other.
+* **Why the links are written early.** Internationalisation appends `hreflang` links of its
+  own on `view.layout`, without asking whether the other page exists, unless the head has
+  some already. The record and page listeners run before it. A page of a grouped site that
+  has no other version therefore still names itself, which says nothing new and keeps the
+  wrong links out.
+* **`og:locale:alternate`** names the other languages of the same set.
+* **Sitemaps** carry the same set as `<xhtml:link>`. A change to a page marks the sitemaps
+  of every site of its group. The French site has a sitemap of its own when **Sitemap and
+  IndexNow** in its settings says *Include this site*, like any site but the default one.
+* **One canonical per language, one identity per record.** Each version is canonical at
+  itself, and the JSON-LD `@id` stays the one `/resource/{id}` in every language.
+* **Citation downloads** follow the page: a French page links `/cite/{id}/{format}?lang=fr`,
+  whose plain-text citation, thesis and entry types, database title and publisher are those of
+  the French site. An English page's links are unchanged.
+
+What a record says is not translated, its resource class label among it; what the module
+words itself is (a generated description, *As catalogued*, the citation's fixed words).
+
+---
+
 ## Citation metadata (Zotero, Google Scholar, …)
 
 So that the **Zotero Connector** and similar tools capture a resource page as a reference,
@@ -423,7 +461,8 @@ plain-text downloads at `/cite/{id}/{format}` (`txt` is the default style as UTF
 named `{accession}.txt`). The downloads carry `Access-Control-Allow-Origin: *` and an `ETag`
 over the exported body, and answer a matching `If-None-Match` with 304. They send no
 `Last-Modified`: a citation includes linked records (an author's name), whose correction
-changes the download without changing the cited item's modification time. Downloads
+changes the download without changing the cited item's modification time. `?lang=fr` asks for
+the download in French ([A site in several languages](#a-site-in-several-languages)). Downloads
 and 304 responses send `Cache-Control: public, max-age=300` to anonymous readers and
 `Cache-Control: private, no-store` to signed-in users. The URL in every citation is the record's persistent
 identifier (see [One identity per record](#one-identity-per-record)); a DOI, when the record
@@ -460,6 +499,9 @@ back as one). The helper's `citeAs` key (`'work'` or `'entry'`) tells the theme 
 * `/sitemap-item-sets.xml` — public item-set browse pages, less those that redirect to their
   research project ([Breadcrumb and project pages](#breadcrumb-and-project-pages)).
 * `/sitemap-items-{n}.xml` — public items, chunked at 50,000 URLs per file.
+
+Each URL that exists in another language lists its versions
+([A site in several languages](#a-site-in-several-languages)).
 
 Resource ids + modified timestamps are read with one lean DBAL query per type (public
 resources scoped to the site), so even ~9k items render in well under a second. Omeka stores
@@ -620,7 +662,8 @@ DRESeo/
 │   │   ├── bump-version.php         # the version in module.ini, CITATION.cff, CHANGELOG (--check: release gate)
 │   │   ├── check-templates.php      # tests/Fixture/amira-templates.php against /api/resource_templates
 │   │   ├── extract-strings.php      # sources -> language/template.pot (--check: freshness gate)
-│   │   └── compile-po.php           # language/*.po -> .mo, without gettext
+│   │   ├── compile-po.php           # language/*.po -> .mo, without gettext (--check: complete, compiled)
+│   │   └── lib/po.php               # reading, compiling and checking a catalogue
 │   └── dependabot.yml               # action pins and Composer dev tools, monthly
 ├── CHANGELOG.md
 ├── OPERATIONS.md                    # upgrade, IndexNow cron, failed URLs
@@ -661,6 +704,9 @@ DRESeo/
 │       ├── DefaultSite.php           # the site the host-root endpoints speak for
 │       ├── SiteAddress.php           # a site's absolute base URL
 │       ├── SiteHosts.php             # which host each site lives on (DRE Site URLs, optional)
+│       ├── SiteLanguages.php         # the language versions of a site, record or page
+│       ├── SiteVersion.php           # one of them: the site, its hreflang
+│       ├── PageTranslations.php      # which pages of two sites are the same page
 │       ├── ViewLocale.php            # the page language
 │       ├── StructuredData.php        # schema.org JSON-LD of a record (forResource)
 │       ├── BreadcrumbTrail.php       # the trail: BreadcrumbList and dreBreadcrumb()
@@ -689,6 +735,7 @@ DRESeo/
 │       ├── SitemapGenerator.php      # sitemap policy: which URLs, in what order
 │       ├── Sitemap/
 │       │   ├── SitemapRepository.php # lean DBAL queries (+ SitemapRepositoryInterface)
+│       │   ├── LanguageVersion.php   # a language version, as a sitemap needs it
 │       │   ├── UrlsetWriter.php      # the sitemaps.org XML
 │       │   ├── XmlCache.php          # TTL file cache: generation stamp, build lock
 │       │   └── SitemapDocument.php   # a document + its generation time
@@ -707,7 +754,7 @@ DRESeo/
 │   ├── Double/, Fixture/             # shared test doubles and fixtures
 │   ├── Shim/omeka.php                # minimal Omeka/Laminas/Doctrine stand-ins
 │   └── Stub/omeka-laminas.stub       # supertypes for PHPStan's unit pass only, never executed
-└── language/template.pot
+└── language/                         # template.pot; fr.po and the fr.mo Omeka loads
 ```
 
 `tests/` and the repository furniture are `export-ignore`d in `.gitattributes`, so the release
@@ -727,8 +774,9 @@ composer install
 OMEKA_PATH=/path/to/omeka-s composer check
 ```
 
-`composer check` verifies that `language/template.pot` matches the sources
-(`composer i18n` regenerates it), checks PSR-12 (`composer lint`), runs PHPStan at level 6
+`composer check` verifies that `language/template.pot` matches the sources and that the
+French catalogue is complete and compiled (`composer i18n` regenerates the template and the
+`.mo`; see [CONTRIBUTING.md](CONTRIBUTING.md#conventions)), checks PSR-12 (`composer lint`), runs PHPStan at level 6
 against `phpstan-baseline.neon` (`composer analyse`) and runs the PHPUnit unit suite
 (`composer test`). PHPStan runs twice: the module and the integration suite against the
 real Omeka tree in `OMEKA_PATH` (the one the integration suite uses, below), and the unit

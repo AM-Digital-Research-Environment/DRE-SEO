@@ -19,13 +19,19 @@ use Omeka\Api\Representation\MediaRepresentation;
  * container ("Book chapter by Ute Fendler and Marie-Anne Kohl (2024), in Of
  * Worlds and Artworks."); a descriptive record names what kind of record it is
  * and where ("Aas, Norbert — person record in the Africa Multiple …").
+ *
+ * The words of a generated sentence are in the page's language; the record's
+ * own values, its type among them, stay as they are recorded.
  */
 final class ResourceSummary
 {
     use ResourceValueReader;
 
-    public function __construct(private readonly CitationKindMap $kinds)
-    {
+    /** @param (\Closure(string):string)|null $translate Omeka's translator; without it the sentence is English */
+    public function __construct(
+        private readonly CitationKindMap $kinds,
+        private readonly ?\Closure $translate = null,
+    ) {
     }
 
     /** The record's own description, tags stripped and whitespace collapsed; null when it has none. */
@@ -50,15 +56,16 @@ final class ResourceSummary
     {
         $title = trim((string) $resource->displayTitle());
         $kind = $this->kinds->forResource($resource);
-        $where = $siteTitle !== '' ? ' in ' . $siteTitle : '';
 
         if ($kind->isAuthorityRecord()) {
-            $label = mb_strtolower((string) $kind->entryLabel());
-            return sprintf('%s — %s%s.', $title !== '' ? $title : 'Untitled', $label, $where);
+            return $this->typeOnly($title, $this->translate((string) $kind->entryLabel()), $siteTitle);
         }
 
         $class = $resource->resourceClass();
-        $type = $class ? $this->ucfirst(trim((string) $class->label())) : 'Record';
+        $type = $class ? $this->ucfirst(trim((string) $class->label())) : '';
+        if ($type === '') {
+            $type = $this->translate('Record'); // @translate
+        }
         $sentence = $type;
 
         $names = array_map(
@@ -72,11 +79,15 @@ final class ResourceSummary
             $this->agentsOf($resource, $this->kinds->forResource($resource)->authorTerms())
         );
         if ($names !== []) {
-            $sentence .= ' by ' . match (true) {
-                count($names) === 1 => $names[0],
-                count($names) === 2 => $names[0] . ' and ' . $names[1],
-                default => $names[0] . ', ' . $names[1] . ' et al.',
-            };
+            $pair = count($names) === 2
+                ? '%1$s and %2$s' // @translate
+                : '%1$s, %2$s et al.'; // @translate
+            $by = '%1$s by %2$s'; // @translate
+            $sentence = sprintf(
+                $this->translate($by),
+                $type,
+                count($names) === 1 ? $names[0] : sprintf($this->translate($pair), $names[0], $names[1])
+            );
         }
         $date = $this->firstString($resource, self::DATE_TERMS);
         if ($date !== null && preg_match('/\d{4}/', $date, $m)) {
@@ -84,13 +95,32 @@ final class ResourceSummary
         }
         $container = $this->firstLabel($resource, 'dcterms:isPartOf');
         if ($container !== null) {
-            $sentence .= ', in ' . preg_replace('/\s+:\s+/u', ': ', $container);
+            $in = '%1$s, in %2$s'; // @translate
+            $sentence = sprintf($this->translate($in), $sentence, preg_replace('/\s+:\s+/u', ': ', $container));
         }
         if ($sentence === $type) {
             // Nothing beyond the type: say what the record is and where.
-            return sprintf('%s — %s%s.', $title !== '' ? $title : 'Untitled', mb_strtolower($type), $where);
+            return $this->typeOnly($title, $type, $siteTitle);
         }
         return rtrim($sentence, '.') . '.';
+    }
+
+    /** "Aas, Norbert — person record in AMIRA." */
+    private function typeOnly(string $title, string $type, string $siteTitle): string
+    {
+        if ($title === '') {
+            $title = $this->translate('Untitled'); // @translate
+        }
+        if ($siteTitle === '') {
+            return sprintf('%s — %s.', $title, mb_strtolower($type));
+        }
+        $pattern = '%1$s — %2$s in %3$s.'; // @translate
+        return sprintf($this->translate($pattern), $title, mb_strtolower($type), $siteTitle);
+    }
+
+    private function translate(string $text): string
+    {
+        return $this->translate !== null ? ($this->translate)($text) : $text;
     }
 
     private function ucfirst(string $text): string

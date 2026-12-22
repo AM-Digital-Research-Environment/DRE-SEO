@@ -80,6 +80,7 @@ class HeadMetadata
         private readonly LinkedDataIdentity $identity,
         private readonly ImageDimensions $imageDimensions,
         private readonly SiteScope $siteScope,
+        private readonly ?SiteLanguages $languages = null,
     ) {
     }
 
@@ -119,6 +120,7 @@ class HeadMetadata
         $this->ogTypeDetails($view, $resource);
         if ($canonical !== null) {
             $this->head->canonical($view, $canonical);
+            $this->resourceLanguages($view, $resource, $site, $canonical);
         }
         // A link preview may fall back to the site's share image; the
         // structured data may not, or it would say the logo depicts the record.
@@ -219,6 +221,7 @@ class HeadMetadata
         // WebSite node use the same URL ({@see SiteHome}).
         $canonical = $this->onHomeHost($page->siteUrl($site->slug(), true), $site);
         $this->head->canonical($view, $canonical);
+        $this->pageLanguages($view, $page, $site, $canonical);
 
         // The home page is the site: its link preview carries the site's
         // name, not the page title ("Home").
@@ -331,6 +334,7 @@ class HeadMetadata
         if ($itemSet === null) {
             return;
         }
+        $this->resourceLanguages($view, $itemSet, $site, $current);
         $title = (string) $itemSet->displayTitle();
         $description = $this->summary->describe($itemSet, $site->title());
         $this->head->description($view, $this->truncate($description));
@@ -448,6 +452,118 @@ class HeadMetadata
         }
         if (!$this->head->has('og:url')) {
             $this->head->property($view, 'og:url', $this->onHomeHost(self::withoutQuery($view->serverUrl(true)), $site));
+        }
+    }
+
+    // ─── The page in other languages ────────────────────────────────────────
+
+    /**
+     * The language versions of a record: the same record in each site of the
+     * group that holds it. The query string of an item set's page (its
+     * filters, its page number) means the same in every language, so it is kept.
+     */
+    private function resourceLanguages(
+        PhpRenderer $view,
+        AbstractResourceEntityRepresentation $resource,
+        SiteRepresentation $site,
+        string $canonical
+    ): void {
+        if (!$this->hasLanguages($site)) {
+            return;
+        }
+        $query = (string) parse_url($canonical, PHP_URL_QUERY);
+        try {
+            $sites = $this->languages?->versionsOfResource($resource, $site) ?? [];
+        } catch (\Throwable $e) {
+            // The record's sites cannot be read: it is served without its translations.
+            $sites = [];
+        }
+        $versions = [];
+        foreach ($sites as $version) {
+            $url = $this->absoluteResourceUrl($resource, $version->site);
+            if ($url !== null) {
+                $versions[] = [$version, $url . ($query !== '' ? '?' . $query : '')];
+            }
+        }
+        $this->languageVersions($view, $site, $canonical, $versions);
+    }
+
+    /** The language versions of a static page: the page paired with it in each site of the group. */
+    private function pageLanguages(
+        PhpRenderer $view,
+        SitePageRepresentation $page,
+        SiteRepresentation $site,
+        string $canonical
+    ): void {
+        if (!$this->hasLanguages($site)) {
+            return;
+        }
+        try {
+            $pages = $this->languages?->versionsOfPage($page, $site) ?? [];
+        } catch (\Throwable $e) {
+            // The pairs cannot be read: the page is served without its translations.
+            $pages = [];
+        }
+        $versions = [];
+        foreach ($pages as ['version' => $version, 'slug' => $slug]) {
+            $url = (string) $view->url(
+                'site/page',
+                ['site-slug' => $version->slug(), 'page-slug' => $slug],
+                ['force_canonical' => true]
+            );
+            $versions[] = [$version, $this->onHomeHost($url, $version->site)];
+        }
+        $this->languageVersions($view, $site, $canonical, $versions);
+    }
+
+    /** Whether Internationalisation groups the site with another, public or not. */
+    private function hasLanguages(SiteRepresentation $site): bool
+    {
+        return $this->languages !== null && count($this->languages->groupIds($site)) > 1;
+    }
+
+    /**
+     * Write the versions as `hreflang` links and `og:locale:alternate`. The
+     * page's own link is its canonical, to the letter.
+     *
+     * A page with no version in another language names only itself. That says
+     * nothing new, and is there for Internationalisation, which would
+     * otherwise link the address the page would have in the other site: one
+     * that is missing, private or closed to search engines.
+     *
+     * @param list<array{SiteVersion,string}> $versions
+     */
+    private function languageVersions(PhpRenderer $view, SiteRepresentation $site, string $canonical, array $versions): void
+    {
+        $own = null;
+        $links = [];
+        $default = null;
+        foreach ($versions as [$version, $url]) {
+            if ($version->siteId() === (int) $site->id()) {
+                $own = $version;
+                $url = $canonical;
+            }
+            $links[] = ['hreflang' => $version->hreflang, 'href' => $url];
+            if ($version->isDefault) {
+                $default = $url;
+            }
+        }
+        if ($own === null || count($links) < 2) {
+            $tag = str_replace('_', '-', ViewLocale::resolve($view));
+            $this->head->languageVersions($view, [['hreflang' => $tag, 'href' => $canonical]]);
+            return;
+        }
+        if ($default !== null) {
+            $links[] = ['hreflang' => 'x-default', 'href' => $default];
+        }
+        if ($this->head->has('hreflang')) {
+            return;
+        }
+        $this->head->languageVersions($view, $links);
+        foreach ($versions as [$version]) {
+            if ($version !== $own) {
+                $this->head->appendProperty($view, 'og:locale:alternate', self::openGraphLocale($version->hreflang));
+            }
         }
     }
 
@@ -717,7 +833,13 @@ class HeadMetadata
      */
     private function ogLocale(PhpRenderer $view): string
     {
-        $lang = str_replace('-', '_', ViewLocale::resolve($view));
+        return self::openGraphLocale(ViewLocale::resolve($view));
+    }
+
+    /** A language tag ("fr", "en-US") as Open Graph writes it. */
+    private static function openGraphLocale(string $lang): string
+    {
+        $lang = str_replace('-', '_', $lang);
         if (str_contains($lang, '_')) {
             [$language, $territory] = explode('_', $lang, 2);
             return strtolower($language) . '_' . strtoupper($territory);

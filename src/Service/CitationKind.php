@@ -212,14 +212,14 @@ enum CitationKind: string
     public function entryLabel(): ?string
     {
         return match ($this) {
-            self::Person => 'Person record',
-            self::Place => 'Place record',
-            self::Organization => 'Organisation record',
-            self::Project => 'Project record',
-            self::Section => 'Research section record',
-            self::Authority => 'Authority record',
-            self::Journal => 'Journal record',
-            self::Series => 'Series record',
+            self::Person => 'Person record', // @translate
+            self::Place => 'Place record', // @translate
+            self::Organization => 'Organisation record', // @translate
+            self::Project => 'Project record', // @translate
+            self::Section => 'Research section record', // @translate
+            self::Authority => 'Authority record', // @translate
+            self::Journal => 'Journal record', // @translate
+            self::Series => 'Series record', // @translate
             default => null,
         };
     }

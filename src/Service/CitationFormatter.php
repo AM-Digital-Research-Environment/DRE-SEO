@@ -159,7 +159,8 @@ final class CitationFormatter
         return $record->title ?: $this->str($locale, 'untitled');
     }
 
-    private function entryLabel(CitationRecord $record, string $locale): string
+    /** What kind of record an entry is: “Person record”, « Notice de personne ». */
+    public function entryLabel(CitationRecord $record, string $locale): string
     {
         return $this->str($locale, 'entry_' . $record->kind->value);
     }

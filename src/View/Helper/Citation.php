@@ -60,7 +60,7 @@ class Citation extends AbstractHelper
         'bibtex'  => 'BibTeX',
         'ris'     => 'RIS',
         'csljson' => 'CSL JSON',
-        'txt'     => 'Plain text',
+        'txt'     => 'Plain text', // @translate
     ];
 
     /** The style id under which a hand-entered citation is offered. */
@@ -107,7 +107,7 @@ class Citation extends AbstractHelper
         $curated = $this->curated($item);
         if ($curated !== null) {
             $styles[self::CURATED_STYLE] = [
-                'label' => $this->curatedLabel,
+                'label' => $this->translate($view, $this->curatedLabel),
                 'html'  => htmlspecialchars($curated, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
             ];
         }
@@ -128,7 +128,7 @@ class Citation extends AbstractHelper
             }
             $downloads[$fmt] = [
                 'url'   => CitationExport::url($view, $record->id, $fmt),
-                'label' => self::FORMAT_LABELS[$fmt] ?? strtoupper($fmt),
+                'label' => $this->translate($view, self::FORMAT_LABELS[$fmt] ?? strtoupper($fmt)),
                 'ext'   => CitationExport::FORMATS[$fmt][0],
             ];
         }
@@ -147,6 +147,12 @@ class Citation extends AbstractHelper
             'styles'       => $styles,
             'downloads'    => $downloads,
         ];
+    }
+
+    /** A label in the page's language; as it is where there is no translator. */
+    private function translate(PhpRenderer $view, string $label): string
+    {
+        return $view->getHelperPluginManager()->has('translate') ? (string) $view->translate($label) : $label;
     }
 
     /**

@@ -9,6 +9,7 @@ use DRESeo\Service\CitationExport;
 use DRESeo\Service\DefaultSite;
 use DRESeo\Service\LinkedDataIdentity;
 use DRESeo\Service\SettingsGate;
+use DRESeo\Service\SiteLanguages;
 use DRESeo\Service\SiteScope;
 use Laminas\ServiceManager\Factory\FactoryInterface;
 use Psr\Container\ContainerInterface;
@@ -30,6 +31,7 @@ final class CitationControllerFactory implements FactoryInterface
             $container->get('Omeka\AuthenticationService'),
             $container->get(LinkedDataIdentity::class),
             $container->get(SiteScope::class),
+            $container->get(SiteLanguages::class),
         );
     }
 }

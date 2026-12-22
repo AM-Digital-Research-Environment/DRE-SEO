@@ -666,10 +666,14 @@ namespace Laminas\View\Renderer {
             {
                 $path = match ($name) {
                     'site' => '/s/' . ($params['site-slug'] ?? ''),
+                    'site/page' => '/s/' . ($params['site-slug'] ?? '') . '/page/' . ($params['page-slug'] ?? ''),
                     // The citation download route, as config/module.config.php defines it.
                     'dre-seo-cite' => '/cite/' . ($params['id'] ?? '') . '/' . ($params['format'] ?? ''),
                     default => '/' . (string) $name,
                 };
+                if (is_array($options) && !empty($options['query'])) {
+                    $path .= '?' . http_build_query($options['query']);
+                }
                 return !empty($options['force_canonical']) ? $this->origin . $path : $path;
             }
 
@@ -705,6 +709,11 @@ namespace Laminas\View\Renderer {
                     public function setProperty(string $key, string $content): self
                     {
                         return $this->put('property', $key, $content, true);
+                    }
+
+                    public function appendProperty(string $key, string $content): self
+                    {
+                        return $this->put('property', $key, $content, false);
                     }
 
                     /**

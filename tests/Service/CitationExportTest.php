@@ -504,4 +504,25 @@ final class CitationExportTest extends TestCase
         $this->assertTrue(!HttpCache::notModified($etag, null), 'no condition, no 304');
         $this->assertTrue(!HttpCache::notModified($etag, ' '));
     }
+
+    /** What the export words itself follows the language asked for; the record's values do not. */
+    public function testAFrenchDownloadIsWordedInFrench(): void
+    {
+        $export = new CitationExport(new CitationFormatter());
+        $thesis = self::exportFixture(CitationKind::Thesis, 'masters');
+
+        $this->assertSame("Master's thesis", json_decode((string) $export->serialize($thesis, 'csljson'), true)[0]['genre']);
+        $this->assertSame('Mémoire de master', json_decode((string) $export->serialize($thesis, 'csljson', 'fr'), true)[0]['genre']);
+        $this->assertStringContainsString("M3  - Mémoire de master\r\n", (string) $export->serialize($thesis, 'ris', 'fr'));
+        $this->assertStringContainsString('Thèse', (string) $export->serialize(self::exportFixture(CitationKind::Thesis), 'bibtex', 'fr'));
+        $this->assertSame(
+            (new CitationFormatter())->entryLabel(self::exportFixture(CitationKind::Person), 'fr'),
+            json_decode((string) $export->serialize(self::exportFixture(CitationKind::Person), 'csljson', 'fr'), true)[0]['genre']
+        );
+        $this->assertNotSame($export->serialize($thesis, 'txt'), $export->serialize($thesis, 'txt', 'fr'));
+        foreach (['bibtex', 'ris', 'csljson', 'txt'] as $format) {
+            $this->assertStringContainsString($thesis->title, (string) $export->serialize($thesis, $format, 'fr'));
+            $this->assertSame($export->serialize($thesis, $format), $export->serialize($thesis, $format, 'en'), 'English unless asked');
+        }
+    }
 }
