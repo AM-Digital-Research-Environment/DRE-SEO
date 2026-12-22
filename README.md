@@ -386,6 +386,10 @@ applies and every page and sitemap is as before.
   IndexNow** in its settings says *Include this site*, like any site but the default one.
 * **One canonical per language, one identity per record.** Each version is canonical at
   itself, and the JSON-LD `@id` stays the one `/resource/{id}` in every language.
+* **A record asked for under a site that does not hold it** (`/s/icdl/item/…` for an AMIRA
+  record) redirects (301) to the public site that does. The versions of one site count as
+  one, and the English one is the target; a record on several unrelated sites is not
+  redirected.
 * **Citation downloads** follow the page: a French page links `/cite/{id}/{format}?lang=fr`,
   whose plain-text citation, thesis and entry types, database title and publisher are those of
   the French site. An English page's links are unchanged.

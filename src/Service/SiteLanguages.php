@@ -162,6 +162,43 @@ final class SiteLanguages
     }
 
     /**
+     * The site to send a visitor to who asked for $resource under $site, which
+     * does not hold it: the one public site that does, or, when every public
+     * site that does is a version of the same one, its default version. Null
+     * when $site holds it, no public site does, or unrelated sites do.
+     */
+    public function redirectSiteFor(AbstractResourceEntityRepresentation $resource, SiteRepresentation $site): ?SiteRepresentation
+    {
+        if ($this->scope->isResourceInSite($resource, $site)) {
+            return null;
+        }
+        $holders = $this->scope->publicSitesHolding($resource);
+        if (count($holders) < 2) {
+            return $holders[0] ?? null;
+        }
+        $group = $this->groupIds($holders[0]);
+        foreach ($holders as $holder) {
+            if (!in_array((int) $holder->id(), $group, true)) {
+                return null;
+            }
+        }
+        // A permanent redirect to a page closed to search engines would lose
+        // the record there, so an open version goes first.
+        $open = array_values(array_filter($holders, $this->scope->isIndexable(...)));
+        $candidates = $open !== [] ? $open : $holders;
+        foreach ($this->versions($candidates[0]) as $version) {
+            if ($version->isDefault) {
+                foreach ($candidates as $candidate) {
+                    if ((int) $candidate->id() === $version->siteId()) {
+                        return $candidate;
+                    }
+                }
+            }
+        }
+        return $candidates[0];
+    }
+
+    /**
      * The slugs grouped with $slug. Internationalisation maps each slug to its
      * group, either a list of slugs or an array keyed by them.
      *

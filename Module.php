@@ -280,7 +280,7 @@ class Module extends AbstractModule
 
     /**
      * A resource requested under a site that does not hold it answers 301 with
-     * the sole public site that holds it ({@see Listener\ForeignResourceRedirect}).
+     * the public site that holds it, in its default language ({@see Listener\ForeignResourceRedirect}).
      */
     public function redirectForeignResource(MvcEvent $event): ?HttpResponse
     {

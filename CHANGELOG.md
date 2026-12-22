@@ -29,6 +29,10 @@ GitHub release and shipped no installable asset.
   placeholders and follows French typography, and that the compiled file is
   current; the release zip has to hold it.
 
+- **A record on both language sites still redirects** when it is asked for under
+  a site that does not hold it: to its English page. Two public sites hold it,
+  which on its own would have ended the redirect.
+
 Without the Internationalisation module, or for a site in no group, the pages
 and sitemaps are as they were.
 

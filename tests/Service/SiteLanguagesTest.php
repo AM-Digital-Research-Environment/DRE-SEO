@@ -413,4 +413,49 @@ final class SiteLanguagesTest extends TestCase
         $this->assertNull($languages->siteIn('fr', $this->english, self::item([$this->english])));
         $this->assertNull($languages->siteIn('fr', $this->other, self::item([$this->english, $this->french])));
     }
+
+    public function testARecordAskedForUnderAnotherSiteIsAtTheDefaultLanguageOfItsOwn(): void
+    {
+        // The French site first: the order the record lists its sites in decides nothing.
+        $record = self::item([$this->french, $this->english]);
+        $this->assertSame($this->english, $this->languages()->redirectSiteFor($record, $this->other));
+        $this->assertSame(
+            $this->english,
+            $this->languages()->redirectSiteFor(new ItemSetRepresentation('Not at ICDL', idValue: 50), $this->withoutItemSets())
+        );
+
+        $this->assertNull($this->languages()->redirectSiteFor($record, $this->french), 'the site asked holds it');
+        $this->assertSame($this->french, $this->languages()->redirectSiteFor(self::item([$this->french]), $this->english));
+        $this->assertNull($this->languages()->redirectSiteFor(self::item([]), $this->other));
+    }
+
+    /** ICDL without the item set the other sites have. */
+    private function withoutItemSets(): SiteRepresentation
+    {
+        $this->other->siteItemSetIds = [];
+        return $this->other;
+    }
+
+    public function testOnlyTheVersionsOfOneSiteCountAsOne(): void
+    {
+        $elsewhere = new SiteRepresentation('elsewhere', 'Elsewhere', idValue: 9);
+        $shared = self::item([$this->english, $this->french, $this->other]);
+        $this->assertNull($this->languages()->redirectSiteFor($shared, $elsewhere), 'unrelated sites are ambiguous');
+
+        $this->enabled = false;
+        $this->assertNull(
+            $this->languages()->redirectSiteFor(self::item([$this->english, $this->french]), $this->other),
+            'without the module there are no versions'
+        );
+    }
+
+    public function testAVersionClosedToSearchEnginesIsNoRedirectTargetWhileAnotherIsOpen(): void
+    {
+        $record = self::item([$this->english, $this->french]);
+        $this->siteSettings->set(SiteScope::SETTING_NOINDEX, '1', 1);
+        $this->assertSame($this->french, $this->languages()->redirectSiteFor($record, $this->other));
+
+        $this->siteSettings->set(SiteScope::SETTING_NOINDEX, '1', 2);
+        $this->assertSame($this->english, $this->languages()->redirectSiteFor($record, $this->other));
+    }
 }

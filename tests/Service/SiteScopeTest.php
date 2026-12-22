@@ -94,7 +94,7 @@ final class SiteScopeTest extends TestCase
         $this->assertSame('https://icdl.example.org', $scope->publisherUrl($icdl));
     }
 
-    public function testForeignResourceMembershipAndSolePublicSiteResolution(): void
+    public function testForeignResourceMembershipAndThePublicSitesThatHoldIt(): void
     {
         $amira = new SiteRepresentation('amira', 'AMIRA', null, [], 1);
         $icdl = new SiteRepresentation('icdl', 'ICDL', null, [], 3);
@@ -107,16 +107,16 @@ final class SiteScopeTest extends TestCase
         $icdlOnly->siteList = [3 => $icdl];
         $this->assertFalse($scope->isResourceInSite($icdlOnly, $amira));
         $this->assertTrue($scope->isResourceInSite($icdlOnly, $icdl));
-        $this->assertSame($icdl, $scope->solePublicSiteFor($icdlOnly, $amira));
-        $this->assertNull($scope->solePublicSiteFor($icdlOnly, $icdl));
+        $this->assertSame([$icdl], $scope->publicSitesHolding($icdlOnly));
 
         $multiPublic = new ItemRepresentation('Shared', 35, null, [], null, 71);
-        $multiPublic->siteList = [3 => $icdl, 5 => new SiteRepresentation('liberia', 'Liberia', null, [], 5)];
-        $this->assertNull($scope->solePublicSiteFor($multiPublic, $amira), 'multiple public owners are ambiguous');
+        $liberia = new SiteRepresentation('liberia', 'Liberia', null, [], 5);
+        $multiPublic->siteList = [3 => $icdl, 4 => $draft, 5 => $liberia];
+        $this->assertSame([$icdl, $liberia], $scope->publicSitesHolding($multiPublic));
 
         $privateOnly = new ItemRepresentation('Draft only', 35, null, [], null, 72);
         $privateOnly->siteList = [4 => $draft];
-        $this->assertNull($scope->solePublicSiteFor($privateOnly, $amira), 'never redirect to a private site');
+        $this->assertSame([], $scope->publicSitesHolding($privateOnly), 'never redirect to a private site');
     }
 
     public function testHeadMetadataMarksForeignResourceNoindexWithoutCanonicalOrJsonLd(): void
