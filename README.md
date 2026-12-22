@@ -466,7 +466,7 @@ whole site is set to noindex, no sitemap is served and robots.txt names none.
 
 Output is cached under `files/dre-seo-cache/` for the **Sitemap cache lifetime**. Creating,
 editing or deleting an item, item set, site page, media or site does not clear it: the save
-records the time of the change, and a document built before it is rebuilt once the site has
+records the time of the change, for the sites the record is on and those it has just left, and a document built before it is rebuilt once the site has
 gone five minutes without another (`XmlCache::QUIET_PERIOD`). A MongoDB2OmekaS sync re-saves
 thousands of records, and clearing on each save would have crawlers rebuild the sitemap
 after every one; settled, the sync is rebuilt once, after it ends (or when the lifetime
@@ -564,11 +564,12 @@ agents a person points at the site, which is also why it is cheap to keep accura
 ## IndexNow ping — and the bulk-sync caveat
 
 When **Ping IndexNow** is on, a public item, item set or page that is **created**,
-**updated**, **made private** or **deleted** queues its page URL on the default site (the
-home page at its own page URL, its canonical); a page of another site is not pinged. An
-update's earlier visibility is noted at `api.hydrate.pre`, and a deleted record's URL at
-`api.delete.pre`, while it can still be built — it is queued at `api.delete.post`, so a
-delete that fails pings nothing.
+**updated**, **made private**, **taken off a site** or **deleted** queues its page URL on
+each site that has a sitemap (the home page at its own page URL, its canonical). The URLs a
+record has before an update are noted at `api.hydrate.pre`, and before a deletion at
+`api.delete.pre`, while they can still be built. They are queued once the change succeeded,
+so an address a record leaves, a renamed page's among them, is recrawled and dropped, and a
+save that fails pings nothing.
 
 The queue is a table of its own, `dre_seo_ping`: one row per URL, so two saves at once
 never touch the same row and a record saved twice is queued once. A five-minute cron

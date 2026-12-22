@@ -325,10 +325,11 @@ class Module extends AbstractModule
         // sets and pages are sitemap URLs of their own: any create, update or
         // delete can change a sitemap's URL set or a <lastmod> (and an item's
         // visibility decides whether its project's item set is listed), so it
-        // clears the cache, and a public record created, edited, made private
+        // marks the cached sitemap changed, to be rebuilt once saves settle,
+        // and a public record created, edited, made private, taken off a site
         // or deleted is pinged (no-op unless ping is enabled). The pre-events
-        // note what the post-events can no longer read: the visibility a
-        // record had before an update, and the URL of a record being deleted.
+        // note what the post-events can no longer read: where a record was
+        // before the update or the delete.
         foreach (
             [
                 'Omeka\Api\Adapter\ItemAdapter',
@@ -344,12 +345,12 @@ class Module extends AbstractModule
         }
 
         // Changes that can alter a sitemap without being a sitemap URL of
-        // their own clear the cache and queue no IndexNow ping. A site's
+        // their own mark the cache changed and queue no IndexNow ping. A site's
         // navigation and homepage order the pages sitemap, and its item pool
         // and item sets decide which records the other sitemaps list. A media
         // reaches no DRE sitemap document today (the items sitemap carries no
         // image entries, as IWAC SEO's does), but its visibility would the day
-        // one does, and a clear costs one rebuild.
+        // one does, and the change costs one rebuild.
         foreach (['Omeka\Api\Adapter\MediaAdapter', 'Omeka\Api\Adapter\SiteAdapter'] as $adapter) {
             $sharedEventManager->attach($adapter, 'api.create.post', [$this, 'handleSitemapChange']);
             $sharedEventManager->attach($adapter, 'api.update.post', [$this, 'handleSitemapChange']);

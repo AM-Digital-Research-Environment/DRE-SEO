@@ -5,8 +5,11 @@ namespace DRESeo\Test\Integration;
 
 use DRESeo\Service\Sitemap\XmlCache;
 use DRESeo\Service\SitemapGenerator;
+use DRESeo\Test\Integration\Double\FixedItem;
+use DRESeo\Test\Integration\Double\FixedSite;
 use Laminas\EventManager\Event;
 use Laminas\EventManager\EventManager;
+use Omeka\Api\Adapter\ItemAdapter;
 use Omeka\Api\Request;
 use Omeka\Api\Response;
 use Omeka\Entity\Item;
@@ -57,6 +60,35 @@ final class SitemapInvalidationTest extends OmekaTestCase
         file_put_contents($this->cacheDir() . '/changed', (string) (time() - XmlCache::QUIET_PERIOD));
         $document = $this->services->get(SitemapGenerator::class)->buildIndex('https://example.test', 1, 3600);
         $this->assertGreaterThan($built, $document->lastModified, $label . ' left the sitemap stale');
+    }
+
+    /**
+     * An item moved from site 1 to site 3 changes both sitemaps: the one it
+     * joins and the one that still lists it.
+     */
+    public function testAnItemMovedBetweenSitesMarksBothSitemapsChanged(): void
+    {
+        $item = new Item();
+        $item->setIsPublic(true);
+        $sites = [1 => new FixedSite(1, 'amira')];
+        $adapter = $this->createStub(ItemAdapter::class);
+        $adapter->method('getRepresentation')->willReturnCallback(
+            static function () use (&$sites): FixedItem {
+                return new FixedItem(42, 'Moved', true, null, $sites);
+            }
+        );
+        $request = new Request(Request::UPDATE, 'items');
+        $trigger = fn (string $name, array $params) => (new EventManager($this->sharedEvents, ['Omeka\\Api\\Adapter\\ItemAdapter']))
+            ->triggerEvent(new Event($name, $adapter, ['request' => $request] + $params));
+
+        $trigger('api.hydrate.pre', ['entity' => $item]);
+        $this->assertFileDoesNotExist($this->cacheDir() . '/changed-1', 'nothing changes before the save succeeds');
+        $sites = [3 => new FixedSite(3, 'icdl')];
+        $trigger('api.update.post', ['response' => new Response($item)]);
+
+        $this->assertFileExists($this->cacheDir() . '/changed-3');
+        $this->assertFileExists($this->cacheDir() . '/changed-1', 'the site the item left still lists it');
+        $this->assertFileDoesNotExist($this->cacheDir() . '/changed', 'no other site is touched');
     }
 
     public function testNothingIsClearedWhileTheSitemapIsSwitchedOff(): void

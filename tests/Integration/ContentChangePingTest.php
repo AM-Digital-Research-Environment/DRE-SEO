@@ -134,6 +134,55 @@ final class ContentChangePingTest extends TestCase
         self::assertSame([], $this->outbox->pushed);
     }
 
+    /** The page answers noindex at the site the item left: engines recrawl it and drop it. */
+    public function testAnItemTakenOffTheSiteIsQueuedAtTheUrlItHadThere(): void
+    {
+        $item = $this->item(true);
+        $sites = new \ArrayObject([1 => true, 2 => true]);
+        $adapter = $this->itemAdapter($item, sites: $sites);
+        $request = $this->request(Request::UPDATE);
+
+        $this->fire(self::ITEM_ADAPTER, 'api.hydrate.pre', $adapter, $request, entity: $item);
+        self::assertSame([], $this->outbox->pushed, 'nothing is queued before the update succeeds');
+        unset($sites[1]);
+        $this->fire(self::ITEM_ADAPTER, 'api.update.post', $adapter, $request, $item);
+
+        self::assertSame(['https://example.test/s/amira/item/42'], $this->outbox->pushed);
+    }
+
+    /** Its page was never public, so leaving the site changes nothing a crawler saw. */
+    public function testAPrivateItemTakenOffTheSiteQueuesNothing(): void
+    {
+        $item = $this->item(false);
+        $sites = new \ArrayObject([1 => true]);
+        $adapter = $this->itemAdapter($item, sites: $sites);
+        $request = $this->request(Request::UPDATE);
+
+        $this->fire(self::ITEM_ADAPTER, 'api.hydrate.pre', $adapter, $request, entity: $item);
+        unset($sites[1]);
+        $this->fire(self::ITEM_ADAPTER, 'api.update.post', $adapter, $request, $item);
+
+        self::assertSame([], $this->outbox->pushed);
+    }
+
+    /** A page given a new slug leaves its old address, which now answers 404. */
+    public function testARenamedPageIsQueuedAtBothAddresses(): void
+    {
+        $page = $this->page(true);
+        $slug = 'about';
+        $adapter = $this->pageAdapter($page, 1, $slug);
+        $request = $this->request(Request::UPDATE);
+
+        $this->fire(self::PAGE_ADAPTER, 'api.hydrate.pre', $adapter, $request, entity: $page);
+        $slug = 'about-us';
+        $this->fire(self::PAGE_ADAPTER, 'api.update.post', $adapter, $request, $page);
+
+        self::assertSame(
+            ['https://example.test/s/amira/page/about-us', 'https://example.test/s/amira/page/about'],
+            $this->outbox->pushed
+        );
+    }
+
     /**
      * What an update's pre-event noted belongs to that request: two updates
      * in flight at once (a batch) do not read each other's visibility.
@@ -228,7 +277,7 @@ final class ContentChangePingTest extends TestCase
     public function testAnItemTheSiteDoesNotHoldQueuesNothing(): void
     {
         $item = $this->item(true);
-        $adapter = $this->itemAdapter($item, sites: [2]);
+        $adapter = $this->itemAdapter($item, sites: new \ArrayObject([2 => true]));
 
         $this->fire(self::ITEM_ADAPTER, 'api.update.post', $adapter, $this->request(Request::UPDATE), $item);
 
@@ -257,6 +306,9 @@ final class ContentChangePingTest extends TestCase
         $this->fire(self::ITEM_ADAPTER, 'api.delete.pre', $adapter, $request);
         $this->fire(self::ITEM_ADAPTER, 'api.delete.post', $adapter, $request, $item);
         $this->fire(self::ITEM_ADAPTER, 'api.create.post', $adapter, $this->request(Request::CREATE), $item);
+        $update = $this->request(Request::UPDATE);
+        $this->fire(self::ITEM_ADAPTER, 'api.hydrate.pre', $adapter, $update, entity: $item);
+        $this->fire(self::ITEM_ADAPTER, 'api.update.post', $adapter, $update, $item);
 
         self::assertSame([], $this->outbox->pushed);
     }
@@ -308,13 +360,15 @@ final class ContentChangePingTest extends TestCase
     /**
      * An item adapter whose representation builds the record's canonical URL
      * on whatever site slug it is asked for — until $deleted turns true.
+     *
+     * @param \ArrayObject<int,bool>|null $sites the sites holding the item, by id, as they
+     *                                           are when asked; null leaves sites() unanswered
      */
-    /** @param list<int>|null $sites the sites holding the item; null leaves sites() unanswered */
-    private function itemAdapter(Item $item, bool &$deleted = false, int $id = 42, ?array $sites = null): ItemAdapter
+    private function itemAdapter(Item $item, bool &$deleted = false, int $id = 42, ?\ArrayObject $sites = null): ItemAdapter
     {
         $representation = $this->createStub(ItemRepresentation::class);
         if ($sites !== null) {
-            $representation->method('sites')->willReturn(array_fill_keys($sites, true));
+            $representation->method('sites')->willReturnCallback(static fn (): array => $sites->getArrayCopy());
         }
         $representation->method('siteUrl')->willReturnCallback(
             static function ($slug = null, $canonical = false) use (&$deleted, $id): string {
@@ -330,8 +384,8 @@ final class ContentChangePingTest extends TestCase
         return $adapter;
     }
 
-    /** A page adapter whose representation belongs to site $siteId. */
-    private function pageAdapter(SitePage $page, int $siteId): SitePageAdapter
+    /** A page adapter whose representation belongs to site $siteId, at whatever $slug is when asked. */
+    private function pageAdapter(SitePage $page, int $siteId, string &$slug = 'about'): SitePageAdapter
     {
         $site = $this->createStub(SiteRepresentation::class);
         $site->method('id')->willReturn($siteId);
@@ -340,8 +394,9 @@ final class ContentChangePingTest extends TestCase
         $representation->method('id')->willReturn(7);
         $representation->method('site')->willReturn($site);
         $representation->method('siteUrl')->willReturnCallback(
-            static fn ($slug = null, $canonical = false): string
-                => ($canonical ? 'https://example.test' : '') . '/s/' . $slug . '/page/about'
+            static function ($siteSlug = null, $canonical = false) use (&$slug): string {
+                return ($canonical ? 'https://example.test' : '') . '/s/' . $siteSlug . '/page/' . $slug;
+            }
         );
         $adapter = $this->createStub(SitePageAdapter::class);
         $adapter->method('findEntity')->willReturn($page);

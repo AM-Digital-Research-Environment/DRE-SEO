@@ -21,6 +21,11 @@ GitHub release and shipped no installable asset.
   URL setting** (new in 4.3.0). They took the host of the request, so behind a
   proxy they could name an internal host while every page named the public one.
   Admin → SEO also shows each site's own host under DRE Site URLs.
+- **An item taken off a site is noticed there.** Only the sites an item was on
+  after the save were considered, so the site it left kept listing it until the
+  sitemap cache ran out (a day), and IndexNow was not told. Its old address is
+  now queued and that site's sitemap rebuilt, as after a deletion. The old
+  address of a page given a new slug is queued as well.
 
 ### Changed
 
