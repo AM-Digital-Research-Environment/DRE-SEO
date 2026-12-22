@@ -348,30 +348,27 @@ final class SiteScope
     }
 
     /**
-     * When `$resource` does not belong to `$currentSite`, returns the sole
-     * public site that holds it — the unambiguous 301 redirect target — or
-     * null when zero or multiple public sites hold it.
+     * The public sites that hold `$resource`; empty when none does, or when
+     * its sites cannot be read. Where a visitor who asked for it under another
+     * site is sent is {@see SiteLanguages::redirectSiteFor()}'s answer.
+     *
+     * @return list<SiteRepresentation>
      */
-    public function solePublicSiteFor(
-        AbstractResourceEntityRepresentation $resource,
-        SiteRepresentation $currentSite
-    ): ?SiteRepresentation {
-        if ($this->isResourceInSite($resource, $currentSite)) {
-            return null;
-        }
+    public function publicSitesHolding(AbstractResourceEntityRepresentation $resource): array
+    {
         $owner = $resource;
         if ($owner instanceof MediaRepresentation) {
             try {
                 $owner = $owner->item();
             } catch (\Throwable $e) {
-                return null;
+                return [];
             }
         }
         $publicSites = [];
         if ($owner instanceof ItemRepresentation) {
             $sites = self::itemSites($owner);
             if ($sites === null) {
-                return null;
+                return [];
             }
             foreach ($sites as $candidate) {
                 if ($candidate instanceof SiteRepresentation && $this->isSitePublic($candidate)) {
@@ -389,7 +386,7 @@ final class SiteScope
                 }
             }
         }
-        return count($publicSites) === 1 ? reset($publicSites) : null;
+        return array_values($publicSites);
     }
 
     /**

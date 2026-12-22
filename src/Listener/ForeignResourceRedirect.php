@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace DRESeo\Listener;
 
-use DRESeo\Service\SiteScope;
+use DRESeo\Service\SiteLanguages;
 use Laminas\Http\Request as HttpRequest;
 use Laminas\Http\Response as HttpResponse;
 use Laminas\Mvc\MvcEvent;
@@ -15,9 +15,11 @@ use Omeka\Api\Representation\SiteRepresentation;
  * hold it to the one public site that does (301 Permanent Redirect).
  *
  * Without this, visiting `/s/amira/item/{icdl_id}` or `/s/icdl/item/{amira_id}`
- * renders HTTP 200 inside the wrong site's chrome. When zero or multiple public
- * sites hold the record, no redirect is issued and {@see HeadMetadata} keeps it
- * `noindex` without canonical, citation tags, JSON-LD or Signposting.
+ * renders HTTP 200 inside the wrong site's chrome. The language versions of one
+ * site count as one, and the default version is the target. When no public site
+ * or several unrelated ones hold the record, no redirect is issued and
+ * {@see HeadMetadata} keeps it `noindex` without canonical, citation tags,
+ * JSON-LD or Signposting.
  */
 final class ForeignResourceRedirect
 {
@@ -53,9 +55,9 @@ final class ForeignResourceRedirect
                 return null;
             }
 
-            /** @var SiteScope $scope */
-            $scope = $services->get(SiteScope::class);
-            $targetSite = $scope->solePublicSiteFor($resource, $site);
+            /** @var SiteLanguages $languages */
+            $languages = $services->get(SiteLanguages::class);
+            $targetSite = $languages->redirectSiteFor($resource, $site);
             if ($targetSite === null) {
                 return null;
             }

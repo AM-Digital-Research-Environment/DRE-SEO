@@ -5,6 +5,7 @@ namespace DRESeo\Test\Integration;
 
 use DRESeo\Controller\CitationController;
 use DRESeo\Controller\SitemapController;
+use DRESeo\Listener\ForeignResourceRedirect;
 use DRESeo\Service\CitationExport;
 use DRESeo\Service\Controller\CitationControllerFactory;
 use DRESeo\Service\Controller\SitemapControllerFactory;
@@ -23,6 +24,7 @@ use Laminas\EventManager\EventManager;
 use Laminas\Http\Request;
 use Laminas\Http\Response;
 use Laminas\I18n\Translator\Translator;
+use Laminas\Mvc\Application;
 use Laminas\Mvc\Controller\PluginManager;
 use Laminas\Mvc\MvcEvent;
 use Laminas\Router\Http\TreeRouteStack;
@@ -335,5 +337,26 @@ final class LanguageVersionsTest extends OmekaTestCase
             'A record — notice dans AMIRA.',
             $this->services->get(ResourceSummary::class)->describe($item, 'AMIRA')
         );
+    }
+
+    /** The record is on two public sites, which are one site in two languages. */
+    public function testARecordAskedForUnderAnUnrelatedSiteRedirectsToItsEnglishPage(): void
+    {
+        $app = $this->createStub(Application::class);
+        $app->method('getServiceManager')->willReturn($this->services);
+        $event = new MvcEvent();
+        $event->setApplication($app);
+        $event->setRequest(new Request());
+        $event->setResponse(new Response());
+        $event->getViewModel()->setVariable('site', new FixedSite(3, 'icdl', 'ICDL'));
+        $match = new RouteMatch(['controller' => 'Omeka\Controller\Site\Item', 'action' => 'show', 'id' => '1']);
+        $match->setMatchedRouteName('site/resource-id');
+        $event->setRouteMatch($match);
+
+        $response = (new ForeignResourceRedirect())($event);
+
+        $this->assertInstanceOf(Response::class, $response);
+        $this->assertSame(301, $response->getStatusCode());
+        $this->assertSame('https://example.test/s/amira/item/1', $response->getHeaders()->get('Location')->getFieldValue());
     }
 }
