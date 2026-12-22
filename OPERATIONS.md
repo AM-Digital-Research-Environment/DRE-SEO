@@ -67,7 +67,9 @@ press **Admin → SEO → Regenerate**.
 browse pages and allows their clean `?page=` pagination (the rules are `dre_seo.robots`,
 described in the [README](README.md#robotstxt)). `curl -s https://HOST/robots.txt` should
 show the `Allow: /s/*/item?page=` lines, `Disallow: /s/*/dre-search?` and a `Sitemap:`
-line. Search Console's robots.txt report shows the copy Google fetched; Google rereads it
+line; with DRE Site URLs serving AMIRA at `/amira/`, also `Disallow: /amira/dre-search?`
+and the like. A sitemap or robots.txt that names an internal host behind a proxy is fixed by
+Omeka's **Server URL** (Admin → Settings, 4.3.0 and later). Search Console's robots.txt report shows the copy Google fetched; Google rereads it
 within a day. While **Discourage indexing** is on, the file is `Disallow: /` alone.
 
 **The `Link` header.** Item, item-set and media pages repeat their FAIR Signposting links

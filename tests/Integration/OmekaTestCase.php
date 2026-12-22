@@ -6,6 +6,7 @@ namespace DRESeo\Test\Integration;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use DRESeo\Module;
+use DRESeo\Service\SiteAddress;
 use DRESeo\Service\SitemapGenerator;
 use DRESeo\Test\Integration\Double\InMemorySettings;
 use DRESeo\Test\Integration\Double\InMemorySiteSettings;
@@ -15,7 +16,11 @@ use Laminas\EventManager\SharedEventManager;
 use Laminas\Http\Client;
 use Laminas\Log\Logger;
 use Laminas\Log\Writer\Mock;
+use Laminas\Router\Http\Segment;
+use Laminas\Router\Http\TreeRouteStack;
 use Laminas\ServiceManager\ServiceManager;
+use Laminas\View\Helper\ServerUrl;
+use Laminas\View\HelperPluginManager;
 use Omeka\Api\Manager;
 use Omeka\Job\Dispatcher;
 use PHPUnit\Framework\TestCase;
@@ -119,10 +124,34 @@ abstract class OmekaTestCase extends TestCase
         $this->services->setService('Omeka\\ApiManager', self::withoutConstructor(Manager::class));
         $this->services->setService('Omeka\\Job\\Dispatcher', self::withoutConstructor(Dispatcher::class));
         $this->services->setService('Omeka\\Logger', $logger);
+        $router = new TreeRouteStack();
+        $router->addRoute('site', new Segment('/s/:site-slug'));
+        $this->services->setService('Router', $router);
+        // Built anew each time, from the host and the sites a test sets later.
+        $this->services->setShared(SiteAddress::class, false);
+        $this->requestOn('example.test');
 
         $this->module->setServiceLocator($this->services);
         $this->sharedEvents = new SharedEventManager();
         $this->module->attachListeners($this->sharedEvents);
+    }
+
+    /**
+     * The request comes in on https://$host: what the serverUrl() view helper
+     * answers, as Omeka's own reads it from the request.
+     */
+    protected function requestOn(string $host): void
+    {
+        $this->useServerUrl((new ServerUrl())->setPort(443)->setScheme('https')->setHost($host));
+    }
+
+    protected function useServerUrl(ServerUrl $helper): void
+    {
+        $this->services->setAllowOverride(true);
+        $helpers = new HelperPluginManager($this->services);
+        $helpers->setAllowOverride(true);
+        $helpers->setService(ServerUrl::class, $helper);
+        $this->services->setService('ViewHelperManager', $helpers);
     }
 
     protected function tearDown(): void

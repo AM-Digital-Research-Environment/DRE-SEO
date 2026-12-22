@@ -126,6 +126,34 @@ final class SiteHosts
     }
 
     /**
+     * What the paths of the sites on this request's host start with, where
+     * that is not core's `/s/<slug>`: `/<slug>` for a site served without
+     * `/s/` on the primary host, `''` for a site at the root of this host.
+     * robots.txt states its site rules for these addresses too.
+     *
+     * @return list<string>
+     */
+    public function prefixesHere(): array
+    {
+        if (!$this->isActive()) {
+            return [];
+        }
+        if ($this->onDedicatedHost()) {
+            return [''];
+        }
+        $prefixes = $this->primaryHostHasRootSite() ? [''] : [];
+        $bare = $this->call('bareSlugs');
+        foreach (is_array($bare) ? $bare : [] as $slug) {
+            $slug = self::slugOrNull($slug);
+            // A site with a host of its own is at that host's root, bare or not.
+            if ($slug !== null && !$this->atHostRoot($slug)) {
+                $prefixes[] = '/' . $slug;
+            }
+        }
+        return $prefixes;
+    }
+
+    /**
      * A site's base URL on its home host, without a trailing slash (a site
      * at the root of its host is `https://host`); null while inactive, when
      * the router's URL stands.

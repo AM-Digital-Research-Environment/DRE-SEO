@@ -11,10 +11,8 @@ use Laminas\Http\Request;
 use Laminas\Http\Response;
 use Laminas\Mvc\Controller\PluginManager;
 use Laminas\Mvc\MvcEvent;
-use Laminas\Router\Http\Segment;
-use Laminas\Router\Http\TreeRouteStack;
 use Laminas\Router\RouteMatch;
-use Laminas\Uri\Http as HttpUri;
+use Laminas\View\Helper\ServerUrl;
 use Omeka\Api\Manager;
 use Omeka\Api\Response as ApiResponse;
 
@@ -41,11 +39,7 @@ final class SitemapControllerTest extends OmekaTestCase
     /** @param array<string,string> $params route parameters beyond the controller and action */
     private function dispatch(string $action, array $params = []): Response
     {
-        $router = new TreeRouteStack();
-        $router->addRoute('site', new Segment('/s/:site-slug'));
-        $router->setRequestUri(new HttpUri('https://example.test/'));
         $event = new MvcEvent();
-        $event->setRouter($router);
         $event->setRouteMatch(new RouteMatch(['controller' => SitemapController::class, 'action' => $action] + $params));
 
         $controller = (new SitemapControllerFactory())($this->services, SitemapController::class);
@@ -142,6 +136,35 @@ final class SitemapControllerTest extends OmekaTestCase
         );
         $this->assertSame('text/plain; charset=utf-8', $response->getHeaders()->get('Content-Type')->getFieldValue());
         $this->assertFalse($response->getHeaders()->has('X-Robots-Tag'), 'a directive file, not a document');
+    }
+
+    /**
+     * Omeka 4.3.0's Server URL setting names the public host behind a proxy:
+     * robots.txt, the sitemap and llms.txt follow it, like every page does,
+     * and not the host the request came in on.
+     */
+    public function testTheServerUrlSettingWinsOverTheRequestsHost(): void
+    {
+        $this->settings->set('server_url', 'https://public.example.test');
+        $factory = 'Omeka\\Service\\ViewHelper\\ServerUrlFactory';
+        if (!class_exists($factory)) {
+            $this->markTestSkipped('Omeka S has the Server URL setting from 4.3.0 on.');
+        }
+        $server = $_SERVER;
+        $_SERVER['HTTP_HOST'] = '10.0.0.5';
+        try {
+            $helper = (new $factory())($this->services, ServerUrl::class);
+            $this->assertInstanceOf(ServerUrl::class, $helper);
+            $this->useServerUrl($helper);
+
+            foreach (['robots', 'index', 'pages', 'llms'] as $action) {
+                $body = $this->dispatch($action)->getContent();
+                $this->assertStringContainsString('https://public.example.test/', $body, $action);
+                $this->assertStringNotContainsString('10.0.0.5', $body, $action);
+            }
+        } finally {
+            $_SERVER = $server;
+        }
     }
 
     /** The staging switch closes the whole site, as before, and names no sitemap. */

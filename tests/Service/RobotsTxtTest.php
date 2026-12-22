@@ -59,6 +59,21 @@ final class RobotsTxtTest extends TestCase
         self::assertFalse($robots->allows('/admin/item'));
     }
 
+    /** Rules about site pages are repeated for other addresses; the rest, and `/s/*` itself, stay as they are. */
+    public function testSiteRulesAreRepeatedForEachAddress(): void
+    {
+        $robots = new RobotsTxt(['/s/*/item?', '/ok'], ['/s/*/item?page=']);
+
+        self::assertSame($robots->render(null), $robots->withSitePrefixes([])->render(null));
+        self::assertSame(
+            "User-agent: *\nAllow: /s/*/item?page=\nAllow: /item?page=\nAllow: /amira/item?page=\n"
+            . "Disallow: /admin/\nDisallow: /login\nDisallow: /logout\nDisallow: /maintenance\n"
+            . "Disallow: /s/*/item?\nDisallow: /item?\nDisallow: /amira/item?\nDisallow: /ok\n",
+            $robots->withSitePrefixes(['', '/amira'])->render(null)
+        );
+        self::assertSame("User-agent: *\nDisallow: /\n", $robots->withSitePrefixes(['/amira'])->render(null, true));
+    }
+
     public function testEndAnchorIsHonoured(): void
     {
         $robots = new RobotsTxt(['/*.pdf$']);

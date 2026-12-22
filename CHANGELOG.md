@@ -9,6 +9,19 @@ GitHub release and shipped no installable asset.
 
 ## [Unreleased]
 
+### Fixed
+
+- **robots.txt blocks query variants at the sites' own addresses** (with DRE Site
+  URLs). Its rules name `/s/*/…`, but AMIRA is served at `/amira/…`, so none of
+  them applied there and crawlers were free to walk every filter, sort and
+  search. Each rule about site pages is now repeated for the addresses sites
+  have on the host asked: `/amira/item?`, or `/item?` on a site's own host.
+  Without that module nothing changes.
+- **robots.txt, the sitemaps, `/llms.txt` and Admin → SEO follow Omeka's Server
+  URL setting** (new in 4.3.0). They took the host of the request, so behind a
+  proxy they could name an internal host while every page named the public one.
+  Admin → SEO also shows each site's own host under DRE Site URLs.
+
 ### Changed
 
 - CI analyses the module and runs the integration suite against Omeka S 4.3.0,

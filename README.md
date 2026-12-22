@@ -496,8 +496,8 @@ The code is split as in IWAC SEO: `SitemapGenerator` decides which URLs go in wh
 `/login`, `/logout`, `/maintenance`, and the query variants AMIRA's pages generate without
 end — DRE Search's results page with a query, facets or a tab (`/s/*/dre-search?`) and
 Omeka's item, item-set and media browse with filters or sorts (`/s/*/item?`,
-`/s/*/item-set?`, an item set's landing page `/s/*/item-set/*?`), among them
-the `?property[…]` link every metadata value carries. Those pages already say `noindex,
+`/s/*/item-set?`, an item set's landing page `/s/*/item-set/*?`), `?property[…]` among
+them. Those pages already say `noindex,
 follow`, but a noindex has to be crawled to be read: Google's guidance on faceted
 navigation is to disallow such URLs instead, and the records they list are reached through
 the sitemap. Clean pagination (`?page=`) stays allowed, as a finite path to every record;
@@ -506,7 +506,9 @@ sitemaps list, and the `/dre-search/api/*` endpoints DRE Search's pages render f
 
 The rules are instance data, `dre_seo.robots` in `config/instance.config.php` (`*` is any
 characters, `$` the end; the longest match wins, Allow a tie), and overridable from
-`config/local.config.php`. While **Discourage indexing** is on, robots.txt is
+`config/local.config.php`. Write a rule about site pages with core's address, `/s/*/…`: it
+is repeated for each address DRE Site URLs gives a site on the host asked (`/amira/item?`,
+or `/item?` on a site's own host). While **Discourage indexing** is on, robots.txt is
 `Disallow: /` alone.
 
 ### Sites on a host of their own (DRE Site URLs)
@@ -520,6 +522,8 @@ requested on (`SiteHosts`, over the module's optional `DRESiteUrls\SiteUrls` ser
   and its children are that site's, at that host's root. The site still needs **Include in
   sitemap & IndexNow** ticked, like any site other than the default one; without it its host
   names no sitemap and `/sitemap.xml` is `404` there.
+* The query-variant rules of `/robots.txt` cover each site where it lives: `/<slug>/…` for a
+  site served without `/s/`, `/…` for one at the root of the host.
 * On the primary host, `/robots.txt` leaves such a site out, and `/sitemap.xml` stays the
   default site's (or that of a site given the root of the primary host itself).
 * IndexNow URLs name their site's home host; the drain submits each host on its own, with
@@ -530,8 +534,8 @@ requested on (`SiteHosts`, over the module's optional `DRESiteUrls\SiteUrls` ser
   address, an internal host), the router and `serverUrl()` copy that name; it is never
   advertised.
 
-Without the module, or with its rules off, all of this behaves as before: every site on the
-request's host.
+Without the module, or with its rules off, every site is on one host: the one in Omeka's
+**Server URL** setting (4.3.0 and later), else the request's.
 
 ### llms.txt
 
@@ -652,6 +656,7 @@ DRESeo/
 │       ├── ResourceSummary.php       # a record's description, or a generated one
 │       ├── SettingsGate.php          # typed reads of the dre_seo_* settings
 │       ├── DefaultSite.php           # the site the host-root endpoints speak for
+│       ├── SiteAddress.php           # a site's absolute base URL
 │       ├── SiteHosts.php             # which host each site lives on (DRE Site URLs, optional)
 │       ├── ViewLocale.php            # the page language
 │       ├── StructuredData.php        # schema.org JSON-LD of a record (forResource)
@@ -763,7 +768,8 @@ rule for the PHPStan baseline.
    `<url>` entries with `<lastmod>`. `curl -sI https://HOST/sitemap.xml` shows
    `Last-Modified`; edit a public item and the next request's is newer.
 2. `curl -s https://HOST/robots.txt` → `Disallow: /admin/`, `Disallow: /s/*/dre-search?`
-   and the other query-variant rules, the `Allow: …?page=` lines and a `Sitemap:` line.
+   and the other query-variant rules (each again as `/amira/…`, AMIRA's address under DRE
+   Site URLs), the `Allow: …?page=` lines and a `Sitemap:` line.
    `curl -s https://HOST/llms.txt | head` → `# AMIRA — …` and a link to `https://HOST/mcp`.
 3. View-source an item page (`/s/amira/item/100`): confirm `<title>`, `description`, `og:*`,
    `twitter:*`, `<link rel="canonical">` and a `application/ld+json` block. Validate the JSON-LD

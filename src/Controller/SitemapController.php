@@ -11,6 +11,7 @@ use DRESeo\Service\PageSeoStore;
 use DRESeo\Service\ProjectResolver;
 use DRESeo\Service\RobotsTxt;
 use DRESeo\Service\SettingsGate;
+use DRESeo\Service\SiteAddress;
 use DRESeo\Service\SiteHome;
 use DRESeo\Service\SiteHosts;
 use DRESeo\Service\SiteScope;
@@ -52,6 +53,7 @@ class SitemapController extends AbstractActionController
         private readonly SitemapGenerator $generator,
         private readonly SettingsGate $settings,
         private readonly DefaultSite $defaultSite,
+        private readonly SiteAddress $address,
         private readonly ?PageSeoStore $pageSeoStore = null,
         private readonly ?ProjectResolver $projects = null,
         private readonly ?LoggerInterface $logger = null,
@@ -183,7 +185,7 @@ class SitemapController extends AbstractActionController
                 }
             }
         }
-        return $this->text($this->robots->render(
+        return $this->text($this->robots->withSitePrefixes($this->hosts()->prefixesHere())->render(
             $sitemaps !== [] ? $sitemaps : null,
             $this->settings->isOn('dre_seo_noindex_site')
         ));
@@ -280,23 +282,14 @@ class SitemapController extends AbstractActionController
         return $slug !== '' ? $this->siteUrl($site) : $this->hostUrl($site);
     }
 
-    /**
-     * The site's base URL, absolute. On the site's home host when DRE Site
-     * URLs knows it, so a request on another name (an IP address, an
-     * internal host) cannot put that name into a sitemap; else the router's,
-     * on the request's host as ever.
-     */
     private function siteUrl(SiteRepresentation $site): string
     {
-        return $this->hosts()->siteUrl((string) $site->slug()) ?? rtrim(
-            $this->url()->fromRoute('site', ['site-slug' => $site->slug()], ['force_canonical' => true]),
-            '/'
-        );
+        return $this->address->url($site);
     }
 
     private function hostUrl(SiteRepresentation $site): string
     {
-        return SiteHosts::origin($this->siteUrl($site));
+        return $this->address->origin($site);
     }
 
     private function hosts(): SiteHosts

@@ -10,6 +10,7 @@ use DRESeo\Service\PageSeoStore;
 use DRESeo\Service\PingRepository;
 use DRESeo\Service\ProjectResolver;
 use DRESeo\Service\SettingsGate;
+use DRESeo\Service\SiteAddress;
 use DRESeo\Service\SiteScope;
 use DRESeo\Service\SitemapGenerator;
 use DRESeo\Service\TemplateCoverage;
@@ -32,6 +33,7 @@ class SeoController extends AbstractActionController
         private readonly ApiManager $api,
         private readonly SettingsGate $settings,
         private readonly DefaultSite $defaultSite,
+        private readonly SiteAddress $address,
         private readonly ?ProjectResolver $projects = null,
         private readonly ?PingRepository $pingRepository = null,
         private readonly ?TemplateCoverage $templates = null,
@@ -42,7 +44,7 @@ class SeoController extends AbstractActionController
     public function dashboardAction(): ViewModel
     {
         $site = $this->resolveSite();
-        $hostUrl = $site ? $this->hostUrl($site) : '';
+        $hostUrl = $site ? $this->address->origin($site) : '';
         $indexNowKey = $this->settings->text('dre_seo_indexnow_key');
 
         // ConfirmForm's button reads "Confirm" unless told otherwise; the
@@ -214,8 +216,8 @@ class SeoController extends AbstractActionController
         }
         $rows = [];
         foreach ($this->siteScope->allSites() as $site) {
-            $siteUrl = $this->siteUrl($site);
-            $hostUrl = $this->hostUrl($site);
+            $siteUrl = $this->address->url($site);
+            $hostUrl = $this->address->origin($site);
             $isPublic = !method_exists($site, 'isPublic') || (bool) $site->isPublic();
             $rows[] = [
                 'site'               => $site,
@@ -232,25 +234,6 @@ class SeoController extends AbstractActionController
             ];
         }
         return $rows;
-    }
-
-    private function siteUrl(SiteRepresentation $site): string
-    {
-        return rtrim(
-            $this->url()->fromRoute('site', ['site-slug' => $site->slug()], ['force_canonical' => true]),
-            '/'
-        );
-    }
-
-    private function hostUrl(SiteRepresentation $site): string
-    {
-        $siteUrl = $this->url()->fromRoute('site', ['site-slug' => $site->slug()], ['force_canonical' => true]);
-        $parts = parse_url($siteUrl);
-        $host = ($parts['scheme'] ?? 'https') . '://' . ($parts['host'] ?? '');
-        if (!empty($parts['port'])) {
-            $host .= ':' . $parts['port'];
-        }
-        return $host;
     }
 
     /**

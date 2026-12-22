@@ -42,7 +42,10 @@ return [
             // already mark noindex. Google recommends disallowing filter URLs
             // that need not be indexed: a noindex has to be crawled to be read.
             // Records are reached through the sitemap instead. `*` matches any
-            // characters; the longest matching rule wins, Allow a tie.
+            // characters; the longest matching rule wins, Allow a tie. A rule
+            // that starts with /s/*/ is repeated for each address a site has
+            // on the host asked: /amira/item?, or /item? for a site at the
+            // root of its host (DRE Site URLs).
             'disallow' => [
                 // DRE Search's results page with a query, facets, sorts or a
                 // tab (?q=, ?f.<field>=, ?profile= …): the shareable URLs its
@@ -51,10 +54,9 @@ return [
                 // its own HTML, the module's assets and the top-level
                 // /dre-search/api/* endpoints, none of which match.
                 '/s/*/dre-search?',
-                // Omeka browse filters and sorts — among them the
-                // ?property[…] link every metadata value carries on every
-                // page — and an item set's landing page (an item browse) with
-                // the same filters.
+                // Omeka browse filters and sorts, ?property[…] among them,
+                // and an item set's landing page (an item browse) with the
+                // same filters.
                 '/s/*/item?',
                 '/s/*/item-set?',
                 '/s/*/item-set/*?',

@@ -36,6 +36,8 @@ return $instance + [
             Service\PingQueue::class        => Service\PingQueueFactory::class,
             Service\DefaultSite::class      => Service\DefaultSiteFactory::class,
             Service\SiteScope::class        => Service\SiteScopeFactory::class,
+            // A site's absolute base URL: its own host, Omeka's Server URL, the request's.
+            Service\SiteAddress::class      => Service\SiteAddressFactory::class,
             Service\ResourceSummary::class  => Service\ResourceSummaryFactory::class,
             Service\Signposting::class      => Service\SignpostingFactory::class,
             // The DRE Linked Data module's resource URIs, when it is installed.
