@@ -41,7 +41,7 @@ The unit suite runs without Omeka: `tests/Shim/omeka.php` gives the few Omeka, L
 Doctrine classes the module touches minimal stand-ins, each guarded by `class_exists()` so a
 real class always wins. The integration suite (`tests/Integration`) runs the module against
 the real framework instead — its service factories, listeners, forms, Laminas head helpers
-and the sitemap SQL — and needs an installed Omeka S 4.2.1 (the official release zip, or a
+and the sitemap SQL — and needs an installed Omeka S 4.2.1 or 4.3.0 (the official release zip, or a
 checkout after `composer install --no-dev`), as `composer analyse` does:
 
 ```bash
@@ -52,8 +52,8 @@ Its bootstrap loads Omeka's `vendor/autoload.php` before the module's developmen
 the Laminas and Doctrine classes under test are the ones production loads.
 
 CI runs the syntax sweep and the unit suite on PHP 8.4 and 8.5, the translation, PSR-12 and
-PHPStan gates at the 8.4 floor, and the integration suite against the checksum-pinned
-official Omeka S 4.2.1 release. Please run `composer check` before pushing — it runs every
+PHPStan gates at the 8.4 floor, and PHPStan and the integration suite once against each
+supported Omeka S release, 4.2.1 and 4.3.0 (the official zips, pinned by checksum). Please run `composer check` before pushing — it runs every
 gate CI does except the `php -l` sweep, `composer validate --strict` and the integration
 suite, and saves a round trip;
 run `composer test:integration` too when a change touches `Module.php`, `src/Listener/`, a
@@ -102,7 +102,7 @@ Maintainers only:
 
 The `Release` workflow first runs the whole of `ci.yml` on the tag — the unit suite on PHP
 8.4 and 8.5, the translation, PSR-12 and PHPStan gates and the integration suite against
-Omeka S 4.2.1. It then checks, with `bump-version.php --check`, that module.ini,
+Omeka S 4.2.1 and 4.3.0. It then checks, with `bump-version.php --check`, that module.ini,
 CITATION.cff and a dated CHANGELOG section all state the tag's version, builds `DRESeo.zip`
 with `git archive --prefix=DRESeo/`, checks the archive for leaked development files, and
 attaches the zip plus a SHA-256 checksum to a release whose notes are the CHANGELOG

@@ -6,28 +6,10 @@ namespace DRESeo\Test\Integration;
 use DRESeo\Controller\Admin\SeoController;
 use DRESeo\Controller\CitationController;
 use DRESeo\Controller\SitemapController;
-use DRESeo\Service\CitationData;
-use DRESeo\Service\CitationExport;
-use DRESeo\Service\CitationFormatter;
-use DRESeo\Service\CitationKindMap;
-use DRESeo\Service\CitationMeta;
 use DRESeo\Service\Controller\CitationControllerFactory;
 use DRESeo\Service\Controller\SeoControllerFactory;
 use DRESeo\Service\Controller\SitemapControllerFactory;
-use DRESeo\Service\DefaultSite;
-use DRESeo\Service\HeadMetadata;
-use DRESeo\Service\ImageDimensions;
 use DRESeo\Service\IndexNowKey;
-use DRESeo\Service\LandingPages;
-use DRESeo\Service\LinkedDataIdentity;
-use DRESeo\Service\PageSeoStore;
-use DRESeo\Service\Pinger;
-use DRESeo\Service\PingQueue;
-use DRESeo\Service\ProjectResolver;
-use DRESeo\Service\ResourceSummary;
-use DRESeo\Service\Signposting;
-use DRESeo\Service\SitemapGenerator;
-use DRESeo\Service\StructuredData;
 use DRESeo\View\Helper\Breadcrumb;
 use DRESeo\View\Helper\Citation;
 use Laminas\View\HelperPluginManager;
@@ -41,36 +23,27 @@ use Omeka\Module as OmekaModule;
  */
 final class WiringTest extends OmekaTestCase
 {
-    /** @var list<class-string> the services module.config.php registers a factory for */
-    private const SERVICES = [
-        StructuredData::class,
-        CitationMeta::class,
-        CitationKindMap::class,
-        CitationData::class,
-        CitationFormatter::class,
-        CitationExport::class,
-        HeadMetadata::class,
-        SitemapGenerator::class,
-        PageSeoStore::class,
-        Pinger::class,
-        PingQueue::class,
-        DefaultSite::class,
-        ResourceSummary::class,
-        Signposting::class,
-        LinkedDataIdentity::class,
-        ImageDimensions::class,
-        LandingPages::class,
-        ProjectResolver::class,
-    ];
+    /** The Omeka S releases the module supports; CI's matrix runs each. */
+    private const OMEKA_VERSIONS = ['4.2.1', '4.3.0'];
 
-    public function testTheSuiteRunsAgainstOmeka421(): void
+    public function testTheSuiteRunsAgainstASupportedOmekaRelease(): void
     {
-        $this->assertSame('4.2.1', OmekaModule::VERSION, 'The integration suite must use Omeka S 4.2.1.');
+        $this->assertContains(OmekaModule::VERSION, self::OMEKA_VERSIONS);
+
+        // CI names the release it downloaded, so a matrix job cannot test
+        // another one than its title says.
+        $expected = (string) getenv('OMEKA_VERSION');
+        if ($expected !== '') {
+            $this->assertSame($expected, OmekaModule::VERSION);
+        }
     }
 
-    public function testEveryServiceFactoryBuildsItsService(): void
+    public function testEveryRegisteredServiceBuilds(): void
     {
-        foreach (self::SERVICES as $type) {
+        $registered = $this->config['service_manager'];
+        $services = array_keys($registered['factories'] + $registered['invokables']);
+        $this->assertNotEmpty($services);
+        foreach ($services as $type) {
             $this->assertInstanceOf($type, $this->services->get($type), sprintf('Factory failed for %s.', $type));
         }
     }
@@ -121,7 +94,7 @@ final class WiringTest extends OmekaTestCase
                 'Resource show listener was not attached to ' . $controller . '.'
             );
         }
-        // Omeka 4.2.1 renders neither an item-set show page nor a site index
+        // Omeka renders neither an item-set show page nor a site index
         // page, so nothing listens there.
         $this->assertCount(0, $this->sharedEvents->getListeners(['Omeka\\Controller\\Site\\ItemSet'], 'view.show.after'));
         $this->assertCount(0, $this->sharedEvents->getListeners(['Omeka\\Controller\\Site\\Index'], 'view.show.after'));

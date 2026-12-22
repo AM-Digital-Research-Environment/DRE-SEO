@@ -9,7 +9,7 @@ name: Release
 # cannot pass its own checks must not ship an asset. The `gates` job is the whole of
 # ci.yml, called as a reusable workflow on the tagged tree — the PHP 8.4 and 8.5 unit
 # suite, the translation, PSR-12 and PHPStan gates, and the integration suite against
-# Omeka S 4.2.1 — so a release is gated on exactly what a pull request is. Before
+# Omeka S 4.2.1 and 4.3.0 — so a release is gated on exactly what a pull request is. Before
 # 0.17.0 the release ran the unit suite only.
 #
 # Run manually with an existing tag to rebuild its zip and checksum and replace the

@@ -76,7 +76,7 @@ There are no third-party dependencies, so `composer install` is **not** required
 autoloads the `DRESeo\` namespace from `src/`.
 
 **Requirements:** Omeka S `^4.2.1`, PHP `>= 8.4`. CI covers both the supported
-floor (PHP 8.4) and the production runtime (PHP 8.5).
+floor (Omeka S 4.2.1, PHP 8.4) and what production runs (Omeka S 4.3.0, PHP 8.5).
 
 ---
 
@@ -738,7 +738,7 @@ project item-set redirect, IndexNow and sitemap invalidation from API events, th
 outbox and its drain job on SQLite, the IndexNow submission through Laminas' HTTP client,
 install, upgrade and uninstall on an inactive module, Laminas head helpers, the sitemap SQL
 on a DBAL connection, and the sitemap controller's headers and 503. Point `OMEKA_PATH` at an
-installed Omeka S 4.2.1 (the official release zip, or a checkout after
+installed Omeka S 4.2.1 or 4.3.0 (the official release zip, or a checkout after
 `composer install --no-dev`):
 
 ```bash
@@ -750,8 +750,8 @@ production ownership of the Laminas, Doctrine and PSR classes.
 
 GitHub Actions (`.github/workflows/ci.yml`) runs the syntax sweep and the unit suite on
 PHP 8.4 and the production PHP 8.5, the translation, PSR-12 and PHPStan gates at the 8.4
-floor (PHPStan against the same Omeka release), and the integration suite on PHP 8.5 against the checksum-pinned official Omeka S
-4.2.1 release. The release workflow calls `ci.yml` on the tag, so a release is gated on
+floor, and the integration suite on PHP 8.5. PHPStan and the integration suite each run
+against the checksum-pinned official Omeka S 4.2.1 and 4.3.0 releases. The release workflow calls `ci.yml` on the tag, so a release is gated on
 the whole suite, the integration tests included, before it builds `DRESeo.zip`. See [CONTRIBUTING.md](CONTRIBUTING.md) for the conventions, including the
 rule for the PHPStan baseline.
 

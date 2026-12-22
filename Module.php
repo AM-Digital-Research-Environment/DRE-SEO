@@ -301,7 +301,7 @@ class Module extends AbstractModule
     public function attachListeners(SharedEventManagerInterface $sharedEventManager): void
     {
         // Resource show pages — derive meta + JSON-LD from the resource. In
-        // Omeka 4.2.1 only the item and media pages are show pages: an item
+        // Omeka (4.2.1 and 4.3.0) only the item and media pages are show pages: an item
         // set's page (`site/item-set`) is the item browse filtered to the set,
         // and the media controller has no browse.
         $sharedEventManager->attach('Omeka\Controller\Site\Item', 'view.show.after', [$this, 'handleResourceShow']);

@@ -20,8 +20,8 @@ fail on the maintainers' Windows machines:
   `composer.bat` shim may forward to an older PHP, whose `@php` scripts then fail the 8.4
   platform check.
 - `vendor/bin/phpunit` has no `.bat` shim: run `php vendor/bin/phpunit`.
-- The integration suite needs `OMEKA_PATH` pointing at an Omeka S 4.2.1 tree with its
-  vendor: the official release zip unpacked **outside** the repository (CI verifies it
+- The integration suite needs `OMEKA_PATH` pointing at an Omeka S 4.2.1 or 4.3.0 tree with its
+  vendor (CI runs it, and PHPStan, on both; run both locally before a release): the official release zip unpacked **outside** the repository (CI verifies it
   against the SHA-256 in `.github/workflows/ci.yml`). Never modify another module's
   checkout to serve it.
 

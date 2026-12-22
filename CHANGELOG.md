@@ -9,6 +9,13 @@ GitHub release and shipped no installable asset.
 
 ## [Unreleased]
 
+### Changed
+
+- CI analyses the module and runs the integration suite against Omeka S 4.3.0,
+  which production runs, as well as 4.2.1, the declared floor. Until now only
+  4.2.1 was tested. The wiring test builds every service the module registers,
+  read from its config, not a hand-kept list.
+
 ## [1.7.2] - 2026-12-21
 
 ### Fixed
