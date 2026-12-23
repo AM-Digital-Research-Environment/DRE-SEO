@@ -23,8 +23,8 @@ authors:
 repository-code: "https://github.com/AM-Digital-Research-Environment/DRE-SEO"
 url: "https://github.com/AM-Digital-Research-Environment/DRE-SEO"
 license: GPL-3.0-or-later
-version: 1.8.0
-date-released: "2026-12-22"
+version: 1.8.1
+date-released: "2026-12-23"
 keywords:
   - Omeka S
   - search engine optimisation

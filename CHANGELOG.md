@@ -9,6 +9,8 @@ GitHub release and shipped no installable asset.
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-12-23
+
 ### Fixed
 
 - **A file's page is no longer named by its address in the breadcrumb.** A media record titled with its
@@ -1065,7 +1067,8 @@ falls back to the 0.12 behaviour without it, and works with its 0.2.0 helper.
 Injection uses Omeka's head placeholder helpers via `view.show` / `view.layout` listeners —
 no theme edits, no third-party Composer dependencies, no database tables.
 
-[Unreleased]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.8.0...HEAD
+[Unreleased]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.8.1...HEAD
+[1.8.1]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.8.0...v1.8.1
 [1.8.0]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.7.2...v1.8.0
 [1.7.2]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.7.1...v1.7.2
 [1.7.1]: https://github.com/AM-Digital-Research-Environment/DRE-SEO/compare/v1.7.0...v1.7.1
