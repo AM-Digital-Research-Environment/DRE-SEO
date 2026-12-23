@@ -9,6 +9,12 @@ GitHub release and shipped no installable asset.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A file's page is no longer named by its address in the breadcrumb.** A media record titled with its
+  source URL ended the visible trail and the `BreadcrumbList` with that URL, where the page title and
+  the JSON-LD already used the item's title. All of them now do.
+
 ## [1.8.0] - 2026-12-22
 
 ### Added

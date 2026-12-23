@@ -105,6 +105,11 @@ final class BreadcrumbTrailTest extends TestCase
             ['AMIRA', 'Research projects', 'Lagos Talks', 'Interview 3', 'Scan 1'],
             self::trailNames($builder, $scan, $site)
         );
+
+        // One titled with its source URL is named by the item, as in the page title.
+        $pdf = new Media('https://epub.example.test/files/4001.pdf', publicUrl: 'https://example.test/s/amira/media/6', idValue: 6);
+        $pdf->parent = $interview;
+        $this->assertSame('Interview 3', array_slice(self::trailNames($builder, $pdf, $site), -1)[0]);
     }
 
     public function testAProjectAndOtherItemsArePlacedUnderTheLandingPageOfTheirItemSet(): void

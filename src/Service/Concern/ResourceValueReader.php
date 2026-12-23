@@ -25,6 +25,8 @@ use Omeka\Api\Representation\ValueRepresentation;
  */
 trait ResourceValueReader
 {
+    use ResourceTitle;
+
     /**
      * Publication-date properties, in preference order — the same order
      * CitationMeta emits for citation_publication_date and DC.date.
@@ -454,27 +456,6 @@ trait ResourceValueReader
             return $count;
         }
         return CitationRecord::pageCount($this->firstString($resource, ['bibo:pages']));
-    }
-
-    /**
-     * The page title, as the head and the JSON-LD name it. A media record is
-     * often titled with its source URL ("https://epub.uni-bayreuth.de/…/file.pdf");
-     * its item's title says more.
-     */
-    private function resourceTitle(AbstractResourceEntityRepresentation $resource): string
-    {
-        $title = trim((string) $resource->displayTitle());
-        if (
-            $resource instanceof MediaRepresentation
-            && ($title === '' || preg_match('#\Ahttps?://#i', $title))
-        ) {
-            try {
-                return trim((string) $resource->item()->displayTitle()) ?: $title;
-            } catch (\Throwable $e) {
-                return $title;
-            }
-        }
-        return $title;
     }
 
     /** Whitespace-normalise, strip tags and clip to $max characters. */

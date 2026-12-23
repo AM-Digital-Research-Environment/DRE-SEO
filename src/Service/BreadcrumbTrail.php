@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace DRESeo\Service;
 
+use DRESeo\Service\Concern\ResourceTitle;
 use Laminas\View\Renderer\PhpRenderer;
 use Omeka\Api\Representation\AbstractResourceEntityRepresentation;
 use Omeka\Api\Representation\ItemRepresentation;
@@ -35,6 +36,8 @@ use Omeka\Api\Representation\SiteRepresentation;
  */
 final class BreadcrumbTrail
 {
+    use ResourceTitle;
+
     /** How deep a record's parents are followed: media › item › project › landing. */
     private const TRAIL_DEPTH = 3;
 
@@ -73,7 +76,7 @@ final class BreadcrumbTrail
                 $trail[] = $crumb;
             }
         }
-        $trail[] = ['name' => (string) $resource->displayTitle(), 'url' => $canonical];
+        $trail[] = ['name' => $this->resourceTitle($resource), 'url' => $canonical];
 
         return $trail;
     }
@@ -175,7 +178,7 @@ final class BreadcrumbTrail
     private function crumb(AbstractResourceEntityRepresentation $resource, SiteRepresentation $site): ?array
     {
         try {
-            $name = trim((string) $resource->displayTitle());
+            $name = $this->resourceTitle($resource);
             $url = (string) $resource->siteUrl($site->slug(), true);
         } catch (\Throwable $e) {
             return null;
