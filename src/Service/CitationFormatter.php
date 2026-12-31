@@ -39,11 +39,17 @@ final class CitationFormatter
 {
     public const STYLES = ['chicago', 'apa', 'mla'];
 
+    /** Chicago (18th ed.) lists up to six people; of more, the first three and "et al.". */
+    private const CHICAGO_MAX_NAMES = 6;
+
+    /** APA (7th ed.) lists up to twenty; of more, the first nineteen, an ellipsis and the last. */
+    private const APA_MAX_NAMES = 20;
+
     /** @var array<string,array<string,string>> Connectives per locale. */
     private const STR = [
         'en' => [
             'and' => 'and', 'et_al' => 'et al.', 'in' => 'In', 'eds' => 'edited by',
-            'no' => 'no.', 'vol' => 'vol.', 'pp' => 'pp.',
+            'no' => 'no.', 'vol' => 'vol.', 'pp' => 'pp.', 'p' => 'p.',
             'phd' => 'PhD diss.', 'masters' => 'Master’s thesis', 'bachelors' => 'Bachelor’s thesis',
             'thesis' => 'Thesis', 'video' => 'Video', 'platform_video' => '%s video', 'dataset' => 'Data set',
             'untitled' => 'Untitled', 'episode' => 'episode', 'apa_no' => 'No.',
@@ -58,7 +64,7 @@ final class CitationFormatter
         ],
         'fr' => [
             'and' => 'et', 'et_al' => 'et al.', 'in' => 'Dans', 'eds' => 'sous la dir. de',
-            'no' => 'n°', 'vol' => 'vol.', 'pp' => 'p.',
+            'no' => 'n°', 'vol' => 'vol.', 'pp' => 'p.', 'p' => 'p.',
             'phd' => 'thèse de doctorat', 'masters' => 'mémoire de master', 'bachelors' => 'mémoire de licence',
             'thesis' => 'thèse', 'video' => 'Vidéo', 'platform_video' => 'Vidéo %s', 'dataset' => 'Jeu de données',
             'untitled' => 'Sans titre', 'episode' => 'épisode', 'apa_no' => 'n°',
@@ -355,7 +361,7 @@ final class CitationFormatter
                 $parts[] = $this->terminate($this->joinComma([
                     $this->italic($record->container),
                     $numbering,
-                    $this->pages($record),
+                    ($this->hasArticleNumber($record) ? 'Article ' : '') . $this->pages($record),
                 ]));
                 break;
 
@@ -378,7 +384,7 @@ final class CitationFormatter
                 }
                 $seg .= $this->italic($container);
                 if ($this->pages($record) !== '') {
-                    $seg .= ' (' . $this->str($locale, 'pp') . ' ' . $this->pages($record) . ')';
+                    $seg .= ' (' . $this->labelledPages($record, $locale) . ')';
                 }
                 $parts[] = $this->terminate($seg);
                 $parts[] = $this->terminate($this->esc($record->publisher));
@@ -504,7 +510,7 @@ final class CitationFormatter
 
         $parts[] = $this->titleSegment($record, $locale, 'mla');
         $date = $this->fullDate($record, $locale, 'mla');
-        $pp = $this->pages($record) !== '' ? $this->str($locale, 'pp') . ' ' . $this->pages($record) : '';
+        $pp = $this->labelledPages($record, $locale);
 
         switch ($kind) {
             case CitationKind::Article:
@@ -766,8 +772,14 @@ final class CitationFormatter
             $glue = $invertFirst ? ', ' . $sep . ' ' : ' ' . $sep . ' ';
             return $first . $glue . $rest[0];
         }
-        // 3+ (Chicago/APA list all): "A, B, and/& C"
         $last = array_pop($rest);
+        if ($style === 'chicago' && $n > self::CHICAGO_MAX_NAMES) {
+            return implode(', ', [$first, ...array_slice($rest, 0, 2)]) . ', ' . $this->str($locale, 'et_al');
+        }
+        if ($style === 'apa' && $n > self::APA_MAX_NAMES) {
+            return implode(', ', [$first, ...array_slice($rest, 0, 18)]) . ', … ' . $last;
+        }
+        // 3+ (Chicago/APA list all up to their limits): "A, B, and/& C"
         return $first . ', ' . implode(', ', $rest) . ', ' . $sep . ' ' . $last;
     }
 
@@ -849,6 +861,31 @@ final class CitationFormatter
     {
         $range = $record->pageRange();
         return $range === null ? '' : $this->esc(str_replace('-', '–', $range));
+    }
+
+    /**
+     * The pages after their label: "pp. 185–209" or "p. 12"; empty without any,
+     * and for an article number, which only MLA asks for here and leaves out:
+     * author and journal lead to the article (style.mla.org/journals-with-article-numbers).
+     */
+    private function labelledPages(CitationRecord $record, string $locale): string
+    {
+        $pages = $this->pages($record);
+        if ($pages === '' || $this->hasArticleNumber($record)) {
+            return '';
+        }
+        return $this->str($locale, preg_match('/[–,]/u', $pages) === 1 ? 'pp' : 'p') . ' ' . $pages;
+    }
+
+    /**
+     * Whether an article has a number in place of pages, as journals published
+     * online give it: "102121", "e0224511". No journal here numbers its pages
+     * past four digits. The word for it is the same in English and French.
+     */
+    private function hasArticleNumber(CitationRecord $record): bool
+    {
+        return $record->kind === CitationKind::Article
+            && preg_match('/^(?:e\d+|\d{5,})$/i', (string) $record->pageRange()) === 1;
     }
 
     /**

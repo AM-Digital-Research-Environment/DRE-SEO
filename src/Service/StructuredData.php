@@ -145,7 +145,7 @@ class StructuredData
         // is never absent. Dataset Search reads at most 5000 characters.
         $data['description'] = $this->clip(
             $description
-                ?? $this->firstString($resource, self::DESCRIPTION_TERMS)
+                ?? $this->firstDescription($resource)
                 ?? $this->fallbackDescription($resource)
         );
 

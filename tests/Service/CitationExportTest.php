@@ -421,6 +421,18 @@ final class CitationExportTest extends TestCase
         $this->assertTrue(str_contains($ris, "SN  - 978-3-96091-668-0\r\n"), 'the ISBN');
     }
 
+    public function testRisGivesABooksIsbnBeforeItsSeriesIssn(): void
+    {
+        $ris = static fn (CitationKind $kind): string => (string) (new CitationExport())->serialize(
+            new CitationRecord(id: 1, kind: $kind, title: 'A title', issn: '1234-5678', isbn: '978-3-96091-668-0'),
+            'ris'
+        );
+
+        $this->assertStringContainsString("SN  - 978-3-96091-668-0\r\n", $ris(CitationKind::Chapter));
+        $this->assertStringContainsString("SN  - 978-3-96091-668-0\r\n", $ris(CitationKind::Book));
+        $this->assertStringContainsString("SN  - 1234-5678\r\n", $ris(CitationKind::Article));
+    }
+
     public function testAChapterExportsItsBooksSeriesAndNumber(): void
     {
         $export = new CitationExport();

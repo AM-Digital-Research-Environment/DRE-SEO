@@ -7,6 +7,7 @@ use DRESeo\Service\CitationKindMap;
 use DRESeo\Service\ResourceSummary;
 use Omeka\Api\Representation\ItemRepresentation;
 use Omeka\Api\Representation\ValueRepresentation;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /** The meta description written for a record that has none of its own. */
@@ -28,6 +29,35 @@ final class ResourceSummaryTest extends TestCase
         ]);
 
         $this->assertSame('An account of things.', self::resourceSummary()->describe($item, 'AMIRA'));
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function pageMarks(): iterable
+    {
+        foreach (['pages: 95-95', 'pages: 63', 'pages: v', 'pages: [i-iv]', 'pages: [i-ii], [1]-3', 'pages: [i-ii]1-2', 'pages: [Track 1]'] as $value) {
+            yield $value => [$value];
+        }
+    }
+
+    /** /s/amira/item/32328: 981 digitised items hold nothing else as their description. */
+    #[DataProvider('pageMarks')]
+    public function testPageNumbersAloneAreNoDescription(string $pages): void
+    {
+        $item = new ItemRepresentation('A photograph', 4, 'Photograph', ['dcterms:description' => [new ValueRepresentation($pages)]]);
+        $this->assertNull(self::resourceSummary()->own($item));
+
+        $described = new ItemRepresentation('A photograph', 4, 'Photograph', [
+            'dcterms:description' => [new ValueRepresentation($pages), new ValueRepresentation('A market in Jos.')],
+        ]);
+        $this->assertSame('A market in Jos.', self::resourceSummary()->own($described));
+    }
+
+    public function testADescriptionThatMentionsPagesIsKept(): void
+    {
+        foreach (['Pages: a study of the printed page', 'pages: 12-14, with a map', 'Pages 3 to 7 are missing.'] as $text) {
+            $item = new ItemRepresentation('A record', 4, 'Text', ['dcterms:description' => [new ValueRepresentation($text)]]);
+            $this->assertSame($text, self::resourceSummary()->own($item));
+        }
     }
 
     public function testAWorkWithoutADescriptionIsDescribedByItsTypeAuthorsYearAndContainer(): void

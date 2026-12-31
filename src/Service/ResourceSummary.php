@@ -37,10 +37,10 @@ final class ResourceSummary
     /** The record's own description, tags stripped and whitespace collapsed; null when it has none. */
     public function own(AbstractResourceEntityRepresentation $resource): ?string
     {
-        $text = $this->firstString($resource, self::DESCRIPTION_TERMS);
+        $text = $this->firstDescription($resource);
         if ($text === null && $resource instanceof MediaRepresentation) {
             // A media page describes its file; failing that, the item it belongs to.
-            $text = $this->firstString($resource->item(), self::DESCRIPTION_TERMS);
+            $text = $this->firstDescription($resource->item());
         }
         return $text !== null ? trim(preg_replace('/\s+/u', ' ', $text) ?? $text) : null;
     }

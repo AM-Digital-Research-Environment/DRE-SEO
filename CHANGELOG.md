@@ -9,6 +9,21 @@ GitHub release and shipped no installable asset.
 
 ## [Unreleased]
 
+### Fixed
+
+- **An unknown one-word address gets Omeka's "not found" page again.** The route of the IndexNow key
+  file took every such address and answered with an empty 404, and it could not serve the key file
+  itself, so no search engine could verify the key. The numbered sitemaps of items had the same
+  fault: each one would have been a copy of the first on a site with more than 50,000 items.
+- **Page numbers are no longer published as a record's description.** 529 digitised items have nothing
+  but "pages: 95-97" or "pages: v" there, and gave it to search engines, link previews, the JSON-LD
+  and the exported abstract. They now have the sentence written from the record's type, people and date.
+- **Citations follow their style's rules in three more places.** Chicago shortens a list of more than
+  six people to the first three and "et al.", and APA one of more than twenty; a record with 52 authors
+  listed them all. An article number reads "Article 102121" in APA, and MLA leaves it out instead of
+  printing "pp. 102121"; a single page is "p." The RIS file of a chapter or book gives its ISBN rather
+  than the ISSN of its series.
+
 ## [1.8.1] - 2026-12-23
 
 ### Fixed
