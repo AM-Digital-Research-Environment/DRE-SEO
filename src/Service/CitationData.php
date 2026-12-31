@@ -188,7 +188,7 @@ final class CitationData
 
         // isPartOf is the container; a chapter's container IS its book title.
         $container = CitationRecord::tidyTitle($this->firstLabel($item, 'dcterms:isPartOf'));
-        $abstract = $this->firstString($item, self::DESCRIPTION_TERMS);
+        $abstract = $this->firstDescription($item);
         [$authorTerm, $authors] = $this->people($item, $kind->authorTerms());
         [$pageFirst, $pageLast] = $this->pageBounds($item);
         $volume = $this->firstString($item, ['bibo:volume']);

@@ -241,7 +241,7 @@ class CitationMeta
         foreach ($this->labels($resource, 'dcterms:subject') as $subject) {
             $add('DC.subject', $subject);
         }
-        $description = $this->firstString($resource, self::DESCRIPTION_TERMS);
+        $description = $this->firstDescription($resource);
         if ($description !== null) {
             $add('DC.description', $this->clip($description));
         }

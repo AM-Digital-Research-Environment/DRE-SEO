@@ -43,6 +43,13 @@ trait ResourceValueReader
     private const DESCRIPTION_TERMS = ['bibo:abstract', 'dcterms:abstract', 'dcterms:description'];
 
     /**
+     * A description that only gives the pages an item fills in its source, as
+     * the digitised collections record it: "pages: 95-97", "pages: [i-ii], 1-3",
+     * "pages: [Track 1]". True, but it says nothing about the record.
+     */
+    private const PAGES_ONLY = '/^pages?\s*:(?>track|[ivxlcdm]+|[\s\d\[\](),;\x{2013}\x{2014}-]+)*+$/iu';
+
+    /**
      * Where a work's editors are, preferred first: citation_editor, the
      * citation's editors and the JSON-LD `editor`. Authors are
      * {@see \DRESeo\Service\CitationKind::authorTerms()}, which depends on the
@@ -74,6 +81,24 @@ trait ResourceValueReader
                 $linked = $value->valueResource();
                 $text = trim(strip_tags($linked ? (string) $linked->displayTitle() : (string) $value));
                 if ($text !== '') {
+                    return $text;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * What describes the record, under the first of DESCRIPTION_TERMS that does;
+     * null when nothing does. A value that only gives page numbers is passed over.
+     */
+    private function firstDescription(AbstractResourceEntityRepresentation $resource): ?string
+    {
+        foreach (self::DESCRIPTION_TERMS as $term) {
+            foreach ($resource->value($term, ['all' => true]) as $value) {
+                $linked = $value->valueResource();
+                $text = trim(strip_tags($linked ? (string) $linked->displayTitle() : (string) $value));
+                if ($text !== '' && preg_match(self::PAGES_ONLY, $text) !== 1) {
                     return $text;
                 }
             }

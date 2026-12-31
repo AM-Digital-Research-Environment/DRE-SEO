@@ -15,6 +15,9 @@ GitHub release and shipped no installable asset.
   file took every such address and answered with an empty 404, and it could not serve the key file
   itself, so no search engine could verify the key. The numbered sitemaps of items had the same
   fault: each one would have been a copy of the first on a site with more than 50,000 items.
+- **Page numbers are no longer published as a record's description.** 529 digitised items have nothing
+  but "pages: 95-97" or "pages: v" there, and gave it to search engines, link previews, the JSON-LD
+  and the exported abstract. They now have the sentence written from the record's type, people and date.
 
 ## [1.8.1] - 2026-12-23
 
