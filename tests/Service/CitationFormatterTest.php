@@ -638,6 +638,39 @@ final class CitationFormatterTest extends TestCase
         $this->assertStringContainsString('<em>VAD 2024 Proceedings</em>. 2024.', $formatter->format($paper, 'chicago'));
     }
 
+    public function testAnArticleNumberIsNotPrintedAsPages(): void
+    {
+        $formatter = new CitationFormatter();
+        foreach (['102121', 'e0224511'] as $number) {
+            $article = self::citationFixture(CitationKind::Article, ['container' => 'Geoforum', 'volume' => '12', 'pageFirst' => $number]);
+
+            $this->assertStringContainsString("12</em>, Article $number.", $formatter->format($article, 'apa'));
+            $this->assertStringContainsString("vol. 12, 2001, article $number", $formatter->format($article, 'mla'));
+            $this->assertStringContainsString("article $number", $formatter->format($article, 'mla', 'fr'));
+            $this->assertStringNotContainsStringIgnoringCase('article', $formatter->format($article, 'chicago'));
+        }
+        $onePage = self::citationFixture(CitationKind::Article, ['container' => 'Geoforum', 'pageFirst' => '1413']);
+        $this->assertStringContainsString(', p. 1413', $formatter->format($onePage, 'mla'));
+    }
+
+    /** /s/amira/cite/51339/txt listed all 52 authors. */
+    public function testALongListOfAuthorsIsShortenedAsItsStyleAsks(): void
+    {
+        $formatter = new CitationFormatter();
+        $book = static fn (int $authors): CitationRecord => self::citationFixture(CitationKind::Book, [
+            'authors' => array_map(static fn (int $i): Creator => Creator::parse("Ada Name$i", false), range(1, $authors)),
+            'publisher' => 'Brill',
+            'url' => null,
+        ]);
+
+        $this->assertStringContainsString('Ada Name5, and Ada Name6. ', $formatter->format($book(6), 'chicago'));
+        $this->assertStringStartsWith('Name1, Ada, Ada Name2, Ada Name3, et al. <em>', $formatter->format($book(7), 'chicago'));
+        $this->assertStringContainsString('Name19, A., & Name20, A. (2001)', $formatter->format($book(20), 'apa'));
+        $long = $formatter->format($book(52), 'apa');
+        $this->assertStringContainsString('Name18, A., Name19, A., … Name52, A. (2001)', $long);
+        $this->assertStringNotContainsString('Name20', $long);
+    }
+
     public function testAJournalNumberedByIssueAloneKeepsItsIssue(): void
     {
         // /s/amira/item/29931: WerkstattGeschichte, no. 93, with no volume.

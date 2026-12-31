@@ -426,8 +426,12 @@ final class CitationExport
         $lines[] = $this->risLine('M3', $this->genre($record, $locale));
         $lines[] = $this->risLine('SP', $record->pageFirst);
         $lines[] = $this->risLine('EP', $record->pageLast);
-        // SN carries whichever standard number the kind has (RIS has one slot).
-        $lines[] = $this->risLine('SN', $record->issn ?? $record->isbn);
+        // RIS has one slot for a standard number. An article's is its journal's
+        // ISSN; what is a book, or in one, has the book's ISBN, and an ISSN
+        // beside it names only the series.
+        $lines[] = $this->risLine('SN', $record->kind === CitationKind::Article
+            ? $record->issn ?? $record->isbn
+            : $record->isbn ?? $record->issn);
         $lines[] = $this->risLine('DO', $record->doi);
         $lines[] = $this->risLine('UR', $record->url);
         // A research item or entry is held in the archive under its accession id.

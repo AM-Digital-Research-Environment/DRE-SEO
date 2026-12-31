@@ -18,6 +18,11 @@ GitHub release and shipped no installable asset.
 - **Page numbers are no longer published as a record's description.** 529 digitised items have nothing
   but "pages: 95-97" or "pages: v" there, and gave it to search engines, link previews, the JSON-LD
   and the exported abstract. They now have the sentence written from the record's type, people and date.
+- **Citations follow their style's rules in three more places.** Chicago shortens a list of more than
+  six people to the first three and "et al.", and APA one of more than twenty; a record with 52 authors
+  listed them all. An article number reads "Article 102121" in APA and "article 102121" in MLA, not
+  "pp. 102121", and a single page "p." The RIS file of a chapter or book gives its ISBN rather than
+  the ISSN of its series.
 
 ## [1.8.1] - 2026-12-23
 
