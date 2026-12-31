@@ -20,9 +20,9 @@ GitHub release and shipped no installable asset.
   and the exported abstract. They now have the sentence written from the record's type, people and date.
 - **Citations follow their style's rules in three more places.** Chicago shortens a list of more than
   six people to the first three and "et al.", and APA one of more than twenty; a record with 52 authors
-  listed them all. An article number reads "Article 102121" in APA and "article 102121" in MLA, not
-  "pp. 102121", and a single page "p." The RIS file of a chapter or book gives its ISBN rather than
-  the ISSN of its series.
+  listed them all. An article number reads "Article 102121" in APA, and MLA leaves it out instead of
+  printing "pp. 102121"; a single page is "p." The RIS file of a chapter or book gives its ISBN rather
+  than the ISSN of its series.
 
 ## [1.8.1] - 2026-12-23
 

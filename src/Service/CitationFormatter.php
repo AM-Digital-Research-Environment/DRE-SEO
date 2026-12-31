@@ -863,15 +863,16 @@ final class CitationFormatter
         return $range === null ? '' : $this->esc(str_replace('-', '–', $range));
     }
 
-    /** The pages after their label: "pp. 185–209", "p. 12", or "article 102121"; empty without any. */
+    /**
+     * The pages after their label: "pp. 185–209" or "p. 12"; empty without any,
+     * and for an article number, which only MLA asks for here and leaves out:
+     * author and journal lead to the article (style.mla.org/journals-with-article-numbers).
+     */
     private function labelledPages(CitationRecord $record, string $locale): string
     {
         $pages = $this->pages($record);
-        if ($pages === '') {
+        if ($pages === '' || $this->hasArticleNumber($record)) {
             return '';
-        }
-        if ($this->hasArticleNumber($record)) {
-            return 'article ' . $pages;
         }
         return $this->str($locale, preg_match('/[–,]/u', $pages) === 1 ? 'pp' : 'p') . ' ' . $pages;
     }

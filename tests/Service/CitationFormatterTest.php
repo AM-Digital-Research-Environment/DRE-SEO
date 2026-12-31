@@ -645,8 +645,10 @@ final class CitationFormatterTest extends TestCase
             $article = self::citationFixture(CitationKind::Article, ['container' => 'Geoforum', 'volume' => '12', 'pageFirst' => $number]);
 
             $this->assertStringContainsString("12</em>, Article $number.", $formatter->format($article, 'apa'));
-            $this->assertStringContainsString("vol. 12, 2001, article $number", $formatter->format($article, 'mla'));
-            $this->assertStringContainsString("article $number", $formatter->format($article, 'mla', 'fr'));
+            // MLA leaves the number out: style.mla.org/journals-with-article-numbers
+            $this->assertStringContainsString('<em>Geoforum</em>, vol. 12, 2001', $formatter->format($article, 'mla'));
+            $this->assertStringNotContainsString($number, $formatter->format($article, 'mla'));
+            $this->assertStringNotContainsString($number, $formatter->format($article, 'mla', 'fr'));
             $this->assertStringNotContainsStringIgnoringCase('article', $formatter->format($article, 'chicago'));
         }
         $onePage = self::citationFixture(CitationKind::Article, ['container' => 'Geoforum', 'pageFirst' => '1413']);
