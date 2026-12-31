@@ -130,7 +130,7 @@ return $instance + [
             'dre-seo-sitemap-items' => [
                 'type'    => Segment::class,
                 'options' => [
-                    'route'       => '/sitemap-items-:chunk.xml',
+                    'route'       => '/sitemap-items-:chunk{.}.xml',
                     'constraints' => ['chunk' => '\d+'],
                     'defaults'    => ['controller' => Controller\SitemapController::class, 'action' => 'items'],
                 ],
@@ -169,12 +169,14 @@ return $instance + [
             // IndexNow ownership key at /{key}.txt. Constrained to a hex key so
             // it cannot shadow robots.txt; low priority so literals match first.
             // The constraint is Service\IndexNowKey::PATTERN, spelled out
-            // (WiringTest holds the two equal).
+            // (WiringTest holds the two equal). "{.}" ends the parameter's name:
+            // without it Laminas reads "key.txt" as the name, the constraint
+            // applies to nothing, and the route takes every one-word address.
             'dre-seo-indexnow' => [
                 'type'     => Segment::class,
                 'priority' => -100,
                 'options'  => [
-                    'route'       => '/:key.txt',
+                    'route'       => '/:key{.}.txt',
                     'constraints' => ['key' => '[A-Fa-f0-9]{8,128}'],
                     'defaults'    => ['controller' => Controller\SitemapController::class, 'action' => 'indexNowKey'],
                 ],
@@ -220,7 +222,7 @@ return $instance + [
                     'dre-seo-sitemap-items' => [
                         'type'    => Segment::class,
                         'options' => [
-                            'route'       => '/sitemap-items-:chunk.xml',
+                            'route'       => '/sitemap-items-:chunk{.}.xml',
                             'constraints' => ['chunk' => '\d+'],
                             'defaults'    => [
                                 '__NAMESPACE__' => 'DRESeo\Controller',

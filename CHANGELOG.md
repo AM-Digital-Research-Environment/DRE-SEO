@@ -9,6 +9,13 @@ GitHub release and shipped no installable asset.
 
 ## [Unreleased]
 
+### Fixed
+
+- **An unknown one-word address gets Omeka's "not found" page again.** The route of the IndexNow key
+  file took every such address and answered with an empty 404, and it could not serve the key file
+  itself, so no search engine could verify the key. The numbered sitemaps of items had the same
+  fault: each one would have been a copy of the first on a site with more than 50,000 items.
+
 ## [1.8.1] - 2026-12-23
 
 ### Fixed

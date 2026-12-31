@@ -12,8 +12,11 @@ use DRESeo\Service\Controller\SitemapControllerFactory;
 use DRESeo\Service\IndexNowKey;
 use DRESeo\View\Helper\Breadcrumb;
 use DRESeo\View\Helper\Citation;
+use Laminas\Http\Request;
+use Laminas\Router\Http\TreeRouteStack;
 use Laminas\View\HelperPluginManager;
 use Omeka\Module as OmekaModule;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * The module's wiring against the real framework: every factory it registers
@@ -112,6 +115,43 @@ final class WiringTest extends OmekaTestCase
                     sprintf('IndexNow %s listener was not attached to %s.', $eventName, $adapterClass)
                 );
             }
+        }
+    }
+
+    /** @return iterable<string, array{string, ?string, array<string, string>}> */
+    public static function fileAddresses(): iterable
+    {
+        yield 'an IndexNow key file' => ['/0123456789abcdef.txt', 'dre-seo-indexnow', ['key' => '0123456789abcdef']];
+        yield 'another text file' => ['/readme.txt', null, []];
+        yield 'an address nothing answers' => ['/no-such-page', null, []];
+        yield 'robots.txt' => ['/robots.txt', 'dre-seo-robots', []];
+        yield 'the second sitemap of items' => ['/sitemap-items-2.xml', 'dre-seo-sitemap-items', ['chunk' => '2']];
+        yield 'a sitemap without its number' => ['/sitemap-items-x.xml', null, []];
+        yield 'a site\'s second sitemap of items' => ['/s/amira-fr/sitemap-items-2.xml', 'site/dre-seo-sitemap-items', ['chunk' => '2']];
+    }
+
+    /**
+     * The routes with a file extension, matched by the real router: a
+     * parameter's name runs to the next delimiter, and a full stop is none.
+     *
+     * @param array<string, string> $params
+     */
+    #[DataProvider('fileAddresses')]
+    public function testAFileRouteMatchesItsOwnFilesOnly(string $path, ?string $route, array $params): void
+    {
+        $core = require OMEKA_PATH . '/application/config/routes.config.php';
+        $router = TreeRouteStack::factory([
+            'routes' => array_replace_recursive($core['router']['routes'], $this->config['router']['routes']),
+        ]);
+        $this->assertInstanceOf(TreeRouteStack::class, $router);
+        $router->setBaseUrl('');
+        $request = new Request();
+        $request->setUri('https://data.example.org' . $path);
+        $match = $router->match($request);
+
+        $this->assertSame($route, $match?->getMatchedRouteName());
+        foreach ($params as $name => $value) {
+            $this->assertSame($value, $match?->getParam($name));
         }
     }
 
